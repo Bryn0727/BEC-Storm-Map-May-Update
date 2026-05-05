@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<!-- saved from url=(0115)file:///T:/A_operators/Bryn/Superintendent/Interactive%20Storm%20Map/html/BEC%20Storm%20Operations%20Map%20(2).html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BEC Storm Operations Map</title>
+<link rel="stylesheet" href="./index_files/leaflet.css">
+<script src="./index_files/leaflet.js.download"></script>
+<script src="./index_files/leaflet-heat.js.download"></script>
+<script src="./index_files/xlsx.full.min.js.download"></script>
+<style>
+  :root {
+    --bg: #08111d;
+    --panel: #101c2d;
+    --panel-2: #0c1523;
+    --border: #1f3550;
+    --accent: #2da5ff;
+    --accent-2: #7fd2ff;
+    --warn: #ffb020;
+    --danger: #ff5d5d;
+    --success: #18c37e;
+    --text: #e8f0fb;
+    --muted: #9fb2cc;
+    --shadow: 0 12px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  #app {
+    display: grid;
+    grid-template-rows: 70px 1fr 28px;
+    height: 100vh;
+  }
+  header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 16px;
+    padding: 10px 16px;
+    background: linear-gradient(180deg, #0f1d30, #0c1523);
+    border-bottom: 1px solid var(--border);
+    z-index: 1001;
+  }
+  .brand {
+    display:flex;
+    flex-direction:column;
+    gap: 2px;
+  }
+  .brand-top {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--accent-2);
+  }
+  .brand-main {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: .2px;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .header-actions {
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    min-width: 92px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    background: rgba(45,165,255,.08);
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .stat .v { font-size: 22px; font-weight: 800; line-height: 1; }
+  .stat .l {
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+  }
+  .btn, button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: #13253a;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:hover, button:hover { border-color: #3b5e87; }
+  .btn.primary, button.primary {
+    background: linear-gradient(180deg, #1f8fff, #1270d3);
+    border-color: #4aaeff;
+    color: white;
+  }
+  .btn.success { background: linear-gradient(180deg, #18c37e, #129a64); border-color: #37d091; color: white; }
+  .btn.ghost { background: transparent; }
+  .btn:disabled, button:disabled { opacity: .5; cursor: not-allowed; }
+  .main {
+    display:grid;
+    grid-template-columns: minmax(0,1fr) 340px;
+    min-height: 0;
+  }
+  #map { height: 100%; width: 100%; }
+  .sidebar {
+    background: linear-gradient(180deg, #0e1828, #0b1422);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .section {
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.02);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .section h3 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: var(--accent-2);
+    text-transform: uppercase;
+    letter-spacing: 1.3px;
+  }
+  .grid-2 {
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field {
+    display:flex;
+    flex-direction:column;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .field label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .field input[type="text"], .field input[type="number"], .field input[type="datetime-local"], .field select {
+    width:100%;
+    background:#08111d;
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 10px;
+  }
+  .field input[type="range"] { width:100%; }
+  .range-pair {
+    display:grid;
+    grid-template-columns: minmax(0,1fr) 92px;
+    gap: 8px;
+    align-items:center;
+  }
+  .range-pair input[type="number"] {
+    text-align:right;
+  }
+  .range-meta {
+    display:flex;
+    justify-content:space-between;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .range-meta strong {
+    color: var(--accent-2);
+    font-weight: 800;
+  }
+  .toggle-row {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px dashed rgba(255,255,255,.06);
+  }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row .label {
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display:inline-block;
+    flex-shrink: 0;
+  }
+  .mini {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend-item {
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    margin: 7px 0;
+    font-size: 13px;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    display:inline-block;
+    border: 1px solid rgba(255,255,255,.16);
+  }
+  .bars {
+    display:grid;
+    gap: 8px;
+  }
+  .bar-wrap { display:grid; gap: 3px; }
+  .bar-label {
+    display:flex;
+    justify-content:space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .bar {
+    height: 8px;
+    background: #15253a;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar > span {
+    display:block;
+    height:100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2da5ff, #7fd2ff);
+  }
+  .footer {
+    display:flex;
+    align-items:center;
+    gap: 18px;
+    padding: 4px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    background: #0b1422;
+  }
+  .pill {
+    display:inline-flex;
+    align-items:center;
+    gap: 6px;
+    padding: 5px 8px;
+    background: rgba(45,165,255,.08);
+    border:1px solid rgba(45,165,255,.25);
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--accent-2);
+  }
+  .upload-overlay, .loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: rgba(4,10,18,.84);
+    backdrop-filter: blur(5px);
+  }
+  .loading-overlay { display:none; }
+  .loader-card {
+    width:min(760px, 94vw);
+    border:1px solid var(--border);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #101c2d, #0b1422);
+    box-shadow: var(--shadow);
+    padding: 22px;
+  }
+  .loader-title { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+  .loader-sub { color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+  .upload-grid {
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .dropzone {
+    position: relative;
+    border: 1px dashed #41658e;
+    background: rgba(45,165,255,.05);
+    border-radius: 16px;
+    min-height: 180px;
+    padding: 18px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    gap: 8px;
+  }
+  .dropzone input {
+    position:absolute;
+    inset:0;
+    opacity:0;
+    cursor:pointer;
+  }
+  .dropzone.ready {
+    border-style: solid;
+    border-color: #30c88a;
+    background: rgba(24,195,126,.10);
+  }
+  .drop-icon { font-size: 34px; }
+  .drop-main { font-size: 18px; font-weight: 800; }
+  .drop-sub { font-size: 12px; color: var(--muted); }
+  .drop-meta { font-size: 12px; color: var(--accent-2); min-height: 34px; }
+  .loader-actions {
+    display:flex;
+    gap: 10px;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .left-actions, .right-actions { display:flex; gap: 10px; flex-wrap: wrap; }
+  .error {
+    color: #ff8686;
+    font-size: 13px;
+    min-height: 18px;
+    margin-top: 2px;
+  }
+  .spinner {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 4px solid rgba(255,255,255,.12);
+    border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+    margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toggle {
+    width: 44px;
+    height: 24px;
+    background: #32465f;
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content:'';
+    position:absolute;
+    top:3px; left:3px;
+    width:18px; height:18px;
+    border-radius:50%;
+    background:#fff;
+    transition: all .18s ease;
+  }
+  .toggle.on {
+    background: linear-gradient(180deg, #2da5ff, #1270d3);
+  }
+  .toggle.on::after {
+    left:23px;
+  }
+  .leaflet-popup-content-wrapper {
+    background: #081222;
+    color: var(--text);
+    border: 1px solid #17345b;
+    box-shadow: 0 18px 34px rgba(0,0,0,.5), 0 0 0 1px rgba(23,52,91,.35) inset;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .leaflet-popup-content {
+    margin: 0;
+    width: 250px !important;
+  }
+  .leaflet-popup-tip {
+    background: #081222;
+  }
+  .leaflet-container a.leaflet-popup-close-button {
+    color: #9fb8da;
+    padding: 8px 10px 0 0;
+    font-size: 20px;
+    font-weight: 400;
+  }
+  .leaflet-container a.leaflet-popup-close-button:hover {
+    color: #ffffff;
+  }
+  .outage-popup {
+    background: linear-gradient(180deg, #081222 0%, #06101e 100%);
+    color: var(--text);
+  }
+  .outage-popup-header {
+    background: linear-gradient(180deg, #12345a 0%, #0d2644 100%);
+    border-bottom: 1px solid rgba(76,118,171,.45);
+    padding: 10px 14px 8px;
+  }
+  .outage-popup-title {
+    color: #5ed0ff;
+    font-size: 20px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    text-shadow: 0 0 12px rgba(40,180,255,.18);
+    padding-right: 18px;
+  }
+  .outage-popup-body {
+    padding: 2px 0 6px;
+  }
+  .popup-row {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 14px;
+    border-bottom: 1px solid rgba(76,118,171,.18);
+  }
+  .popup-row:last-child {
+    border-bottom: 0;
+  }
+  .popup-k {
+    color: #7e96b8;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .popup-v {
+    color: #eef4ff;
+    font-size: 18px;
+    line-height: 1.05;
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .popup-v.small {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  .popup-v.cause-lightning,
+  .popup-v.weather-storm {
+    color: #ffd54a;
+  }
+  .popup-v.customers-high {
+    color: #ff5353;
+  }
+  .popup-v.customers-mid {
+    color: #ff8c42;
+  }
+  .popup-v.code {
+    color: #9fd8ff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .popup-grid {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 6px 10px;
+    padding: 12px 14px;
+    align-items: start;
+  }
+  .popup-grid .k {
+    color: #7e96b8;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .popup-grid .v {
+    color: #eef4ff;
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  .leaflet-interactive.is-selected {
+    filter: drop-shadow(0 0 10px rgba(94,208,255,.65));
+  }
+  .district-label {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .district-label div {
+    font-weight: 800;
+    font-size: 14px;
+    text-shadow: 0 0 4px #000, 0 0 8px #000;
+    white-space: nowrap;
+  }
+  @media (max-width: 1100px) {
+    .main { grid-template-columns: minmax(0,1fr); }
+    .sidebar { display:none; }
+  }
+</style>
+</head>
+<body class="">
+<div id="app">
+  <header>
+	    <div class="brand">
+	      <div class="brand-main">BEC Storm Operations Map</div>
+	      <div class="brand-sub" id="headerSub">Data range: 04/02/2026, 12:17 PM → 04/30/2026, 7:47 PM</div>
+	    </div>
+    <div class="header-actions">
+      <div class="stat"><div class="v" id="statStrikes">95,418</div><div class="l">Lightning</div></div>
+      <div class="stat"><div class="v" id="statOutages">1,301</div><div class="l">Outages</div></div>
+      <div class="stat"><div class="v" id="statCustomers">53,391</div><div class="l">Customers</div></div>
+      <button class="btn ghost" id="reopenLoader">Load Event Files</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div id="map" class="leaflet-container leaflet-touch leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" tabindex="0" style="position: relative;"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(0px, 0px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 19; transform: translate3d(-481px, -277px, 0px) scale(0.840896);"><img alt="" src="./index_files/235" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/236" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/235(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/236(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/235(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/236(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/234" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/237" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/234(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/237(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/234(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/237(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/235(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/236(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/235(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/236(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/234(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/237(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/233" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/238" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/234(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/237(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/233(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/238(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/233(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/238(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/233(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/238(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/233(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/238(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/232" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/239" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/232(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/239(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/232(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/239(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/232(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/239(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/232(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/239(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 1132px, 0px); opacity: 1;"></div></div><div class="leaflet-layer " style="z-index: 1; opacity: 0.5328;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 19; transform: translate3d(-481px, -277px, 0px) scale(0.840896);"><img alt="" src="./index_files/235(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/236(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/235(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/236(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/235(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/236(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/234(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/237(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/234(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/237(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/234(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/237(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/235(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/236(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/235(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1242px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/236(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1498px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/234(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/237(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/233(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/238(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/234(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(986px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/237(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(1754px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/233(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/238(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/233(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/238(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/233(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/238(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/233(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(730px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/238(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2010px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/232(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/239(5)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 620px, 0px); opacity: 1;"><img alt="" src="./index_files/232(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/239(6)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 364px, 0px); opacity: 1;"><img alt="" src="./index_files/232(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/239(7)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 876px, 0px); opacity: 1;"><img alt="" src="./index_files/232(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/239(8)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 108px, 0px); opacity: 1;"><img alt="" src="./index_files/232(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(474px, 1132px, 0px); opacity: 1;"><img alt="" src="./index_files/239(9)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(2266px, 1132px, 0px); opacity: 1;"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"><div class="leaflet-marker-icon district-label leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: -70px; margin-top: -9px; width: 140px; height: 18px; transform: translate3d(702px, 372px, 0px); z-index: 372;"><div style="color:#f59e0b">Giddings</div></div><div class="leaflet-marker-icon district-label leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: -70px; margin-top: -9px; width: 140px; height: 18px; transform: translate3d(1125px, 366px, 0px); z-index: 366;"><div style="color:#34d399">Brenham</div></div><div class="leaflet-marker-icon district-label leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: -70px; margin-top: -9px; width: 140px; height: 18px; transform: translate3d(460px, 642px, 0px); z-index: 642;"><div style="color:#a78bfa">Maxwell</div></div><div class="leaflet-marker-icon district-label leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: -70px; margin-top: -9px; width: 140px; height: 18px; transform: translate3d(556px, 462px, 0px); z-index: 462;"><div style="color:#fb7185">Red Rock/Bastrop</div></div></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane" style="z-index: 760;"></div><div class="leaflet-proxy leaflet-zoom-animated" style="transform: translate3d(50795.8px, 90828.9px, 0px) scale(430.539);"></div><div class="leaflet-pane leaflet-service-pane" style="z-index: 410; opacity: 0.74;"><canvas class="leaflet-zoom-animated" width="1850" height="1067" style="transform: translate3d(-154px, -89px, 0px); width: 1850px; height: 1067px;"></canvas></div><div class="leaflet-pane leaflet-correlated-pane" style="z-index: 650; pointer-events: none;"><canvas class="leaflet-zoom-animated" width="3084" height="1778" style="transform: translate3d(-771px, -444px, 0px); width: 3084px; height: 1778px;"></canvas></div><div class="leaflet-pane leaflet-strikes-pane" style="z-index: 620;"><canvas class="leaflet-zoom-animated" width="3084" height="1778" style="transform: translate3d(-771px, -444px, 0px); width: 3084px; height: 1778px;"></canvas></div><div class="leaflet-pane leaflet-outages-pane" style="z-index: 680;"><canvas class="leaflet-zoom-animated" width="3084" height="1778" style="transform: translate3d(-771px, -444px, 0px); width: 3084px; height: 1778px;"></canvas></div><div class="leaflet-pane leaflet-towns-pane" style="z-index: 640; pointer-events: none; opacity: 0.74;"><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(605px, 485px, 0px); z-index: 485;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Bastrop</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(841px, 433px, 0px); z-index: 433;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Giddings</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(1167px, 444px, 0px); z-index: 444;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Brenham</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(874px, 630px, 0px); z-index: 630;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">La Grange</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(702px, 556px, 0px); z-index: 556;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Smithville</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(387px, 644px, 0px); z-index: 644;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Lockhart</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(571px, 315px, 0px); z-index: 315;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Elgin</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(983px, 185px, 0px); z-index: 185;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Caldwell</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(737px, 783px, 0px); z-index: 783;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Flatonia</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(857px, 787px, 0px); z-index: 787;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Schulenburg</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(791px, 268px, 0px); z-index: 268;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Lexington</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(811px, -42px, 0px); z-index: -42;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Cameron</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(1085px, 317px, 0px); z-index: 317;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Somerville</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(678px, 358px, 0px); z-index: 358;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">McDade</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(207px, 866px, 0px); z-index: 866;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Seguin</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(402px, 786px, 0px); z-index: 786;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Luling</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(521px, 915px, 0px); z-index: 915;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Gonzales</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(934px, 773px, 0px); z-index: 773;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Weimar</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(1078px, 773px, 0px); z-index: 773;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Columbus</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(712px, 426px, 0px); z-index: 426;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Paige</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(519px, 564px, 0px); z-index: 564;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Red Rock</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(996px, 630px, 0px); z-index: 630;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Fayetteville</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(1044px, 433px, 0px); z-index: 433;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Burton</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(882px, 56px, 0px); z-index: 56;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Milano</div></div><div class="leaflet-marker-icon leaflet-zoom-animated" tabindex="0" role="button" style="margin-left: 0px; margin-top: -10px; width: 120px; height: 20px; transform: translate3d(616px, 779px, 0px); z-index: 779;"><div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">Waelder</div></div></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"><div class="leaflet-control-zoom leaflet-bar leaflet-control"><a class="leaflet-control-zoom-in" href="file:///T:/A_operators/Bryn/Superintendent/Interactive%20Storm%20Map/html/BEC%20Storm%20Operations%20Map%20(2).html#" title="Zoom in" role="button" aria-label="Zoom in" aria-disabled="false"><span aria-hidden="true">+</span></a><a class="leaflet-control-zoom-out" href="file:///T:/A_operators/Bryn/Superintendent/Interactive%20Storm%20Map/html/BEC%20Storm%20Operations%20Map%20(2).html#" title="Zoom out" role="button" aria-label="Zoom out" aria-disabled="false"><span aria-hidden="true">−</span></a></div></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"></div><div class="leaflet-bottom leaflet-right"><div class="leaflet-control-attribution leaflet-control"><a href="https://leafletjs.com/" title="A JavaScript library for interactive maps"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" class="leaflet-attribution-flag"><path fill="#4C7BE1" d="M0 0h12v4H0z"></path><path fill="#FFD500" d="M0 4h12v3H0z"></path><path fill="#E0BC00" d="M0 7h12v1H0z"></path></svg> Leaflet</a> <span aria-hidden="true">|</span> Tiles © Esri</div></div></div></div>
+
+    <aside class="sidebar">
+      <div class="section">
+        <h3>Event Summary</h3>
+        <div class="mini" id="eventRange">stormgeo_4950_area(342)_2026-04-01T00_00_00Z_2026-04-30T23_59_00Z.csv · 04/02/2026, 12:17 PM → 04/30/2026, 7:47 PM</div>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="pill" id="filteredOutagesPill">Filtered outages: 1,301</span>
+          <span class="pill" id="filteredCustomersPill">Filtered customers: 53,391</span>
+        </div>
+      </div>
+
+	      <div class="section">
+	        <h3>Map Layers</h3>
+	        <div class="toggle-row"><div class="label"><span class="dot" style="background:#facc15;"></span>Lightning points</div><div class="toggle on" data-layer="strikes"></div></div>
+	        <div class="toggle-row"><div class="label"><span class="dot" style="background:#ef4444;"></span>Lightning heat</div><div class="toggle" data-layer="heat"></div></div>
+        <div class="toggle-row"><div class="label"><span class="dot" style="background:#ffb020;"></span>Outage circles</div><div class="toggle on" data-layer="outages"></div></div>
+        <div class="toggle-row"><div class="label"><span class="dot" style="background:#15c6b4;"></span>Correlation rings</div><div class="toggle" data-layer="correlated"></div></div>
+        <div class="toggle-row"><div class="label"><span class="dot" style="background:#2da5ff;"></span>Service area</div><div class="toggle on" data-layer="service"></div></div>
+	        <div class="toggle-row"><div class="label"><span class="dot" style="background:#ffffff;"></span>Town labels</div><div class="toggle on" data-layer="towns"></div></div>
+	        <div class="toggle-row"><div class="label"><span class="dot" style="background:#9fb2cc;"></span>Place labels</div><div class="toggle on" data-layer="labels"></div></div>
+	        <div class="field" style="margin-top:12px;">
+		          <label for="layerOpacityRange">Layer opacity: <span id="layerOpacityValue">74%</span></label>
+	          <input type="range" id="layerOpacityRange" min="10" max="100" step="1" value="65">
+	        </div>
+	      </div>
+
+      <div class="section">
+        <h3>Filters</h3>
+        <div class="field">
+          <label for="searchBox">Search outage ID / feeder / substation</label>
+          <input type="text" id="searchBox" placeholder="Type to filter...">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="districtFilter">District</label>
+            <select id="districtFilter"><option value="">All districts</option><option value="Bastrop">Bastrop</option><option value="Brenham">Brenham</option><option value="Giddings">Giddings</option><option value="Maxwell">Maxwell</option><option value="Red Rock">Red Rock</option></select>
+          </div>
+          <div class="field">
+            <label for="causeFilter">Cause group</label>
+            <select id="causeFilter"><option value="">All causes</option><option value="Equipment">Equipment</option><option value="Lightning">Lightning</option><option value="Maintenance">Maintenance</option><option value="Member / Utility">Member / Utility</option><option value="Other / Unknown">Other / Unknown</option><option value="Trees / Vegetation">Trees / Vegetation</option><option value="Wildlife">Wildlife</option></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="weatherFilter">Weather</label>
+            <select id="weatherFilter"><option value="">All weather</option><option value="Normal">Normal</option><option value="Rain">Rain</option><option value="T-Storm">T-Storm</option><option value="Wind">Wind</option></select>
+          </div>
+          <div class="field">
+            <label for="baseFilter">Basemap</label>
+            <select id="baseFilter">
+              <option value="imagery">Imagery</option>
+              <option value="osm">Street map</option>
+            </select>
+          </div>
+        </div>
+	        <div class="grid-2">
+	          <div class="field">
+	            <label for="startDateFilter">Start date/time</label>
+	            <input type="datetime-local" id="startDateFilter" min="2026-04-02T12:17" max="2026-04-30T19:47">
+	          </div>
+	          <div class="field">
+	            <label for="endDateFilter">End date/time</label>
+	            <input type="datetime-local" id="endDateFilter" min="2026-04-02T12:17" max="2026-04-30T19:47">
+	          </div>
+	        </div>
+	        <div class="field">
+	          <label for="customerRange">Minimum customers affected: <span id="customerRangeValue">0</span></label>
+	          <div class="range-pair">
+	            <input type="range" id="customerRange" min="0" max="100" step="1" value="0">
+	            <input type="number" id="customerMinInput" min="0" step="1" value="0" inputmode="numeric" max="4285">
+	          </div>
+	          <div class="range-meta"><span>Use the box for an exact minimum</span><span>Max <strong id="customerRangeMax">4,285</strong></span></div>
+	        </div>
+        <div class="field" style="margin-top:2px;">
+          <label><input type="checkbox" id="correlatedOnly"> Show storm-correlated outages only</label>
+        </div>
+        <div class="field" style="margin-top:2px;">
+          <label><input type="checkbox" id="includeMomentary" checked=""> Include momentary outages (≤ 5 min)</label>
+        </div>
+        <div class="grid-2">
+          <button class="btn" id="resetFiltersBtn">Reset filters</button>
+          <button class="btn" id="zoomFilteredBtn">Zoom to filtered</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button class="btn primary" id="exportCsvBtn" style="width:100%;">Export filtered outages CSV</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Outages by District</h3>
+        <div class="bars" id="districtBars">
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Red Rock</span><span>353</span></div>
+      <div class="bar"><span style="width:100%"></span></div>
+    </div>
+  
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Brenham</span><span>346</span></div>
+      <div class="bar"><span style="width:98.01699716713881%"></span></div>
+    </div>
+  
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Giddings</span><span>276</span></div>
+      <div class="bar"><span style="width:78.18696883852692%"></span></div>
+    </div>
+  
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Maxwell</span><span>168</span></div>
+      <div class="bar"><span style="width:47.59206798866856%"></span></div>
+    </div>
+  
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Bastrop</span><span>158</span></div>
+      <div class="bar"><span style="width:44.759206798866856%"></span></div>
+    </div>
+  </div>
+      </div>
+
+      <div class="section">
+        <h3>Legends</h3>
+        <div class="legend-item"><span class="swatch" style="background:#facc15;"></span> Lightning</div>
+        <div class="legend-item"><span class="swatch" style="background:#a3e635;"></span> Trees / vegetation</div>
+        <div class="legend-item"><span class="swatch" style="background:#f97316;"></span> Equipment</div>
+        <div class="legend-item"><span class="swatch" style="background:#818cf8;"></span> Maintenance</div>
+        <div class="legend-item"><span class="swatch" style="background:#f472b6;"></span> Member / utility</div>
+        <div class="legend-item"><span class="swatch" style="background:#38bdf8;"></span> Wildlife</div>
+        <div class="legend-item"><span class="swatch" style="background:#94a3b8;"></span> Other / unknown</div>
+        <hr style="border:none;border-top:1px dashed rgba(255,255,255,.08);margin:10px 0;">
+        <div class="legend-item"><span class="swatch" style="background:#f59e0b;"></span> Giddings</div>
+        <div class="legend-item"><span class="swatch" style="background:#34d399;"></span> Brenham</div>
+        <div class="legend-item"><span class="swatch" style="background:#a78bfa;"></span> Maxwell</div>
+        <div class="legend-item"><span class="swatch" style="background:#fb7185;"></span> Red Rock / Bastrop</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer">
+    <span>CRS: WGS84 display · source outage XY converted from Texas Central State Plane</span>
+	    <span id="footerSource">Uploaded lightning CSV · 1301 outages · 95418 strikes</span>
+  </div>
+</div>
+
+<div class="upload-overlay" id="uploadOverlay" style="display: none;">
+  <div class="loader-card">
+    <div class="loader-title">Load Storm Event Data</div>
+    <div class="loader-sub">
+	      Upload the next outage workbook / SYLK (.slk) file and lightning CSV.
+	      Service area geometry, district colors, and town labels remain built in.
+    </div>
+
+    <div class="upload-grid">
+	      <div class="dropzone ready" id="dropOutage">
+	        <input type="file" id="fileOutage" accept=".xlsx,.xls,.slk">
+	        <div class="drop-icon" id="iconOutage">✅</div>
+	        <div class="drop-main">Outage export</div>
+	        <div class="drop-sub">Cayden OMS / OutageView workbook or SYLK (.slk)</div>
+	        <div class="drop-meta" id="metaOutage">Cayden Outage View APR 2026.slk · 1,301 outages</div>
+	      </div>
+	      <div class="dropzone ready" id="dropStrike">
+	        <input type="file" id="fileStrike" accept=".csv">
+	        <div class="drop-icon" id="iconStrike">✅</div>
+	        <div class="drop-main">Lightning strikes</div>
+	        <div class="drop-sub">StormGeo CSV</div>
+	        <div class="drop-meta" id="metaStrike">stormgeo_4950_area(342)_2026-04-01T00_00_00Z_2026-04-30T23_59_00Z.csv · 95,418 strikes</div>
+	      </div>
+    </div>
+
+    <div class="error" id="parseError"></div>
+
+    <div class="loader-actions">
+	      <div class="left-actions">
+	        <button class="btn ghost" id="clearFilesBtn">Clear uploads</button>
+	      </div>
+      <div class="right-actions">
+        <button class="btn" id="closeLoaderBtn">Close</button>
+        <button class="btn primary" id="generateBtn">Generate map</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay" style="display: none;">
+  <div class="loader-card" style="max-width:380px; text-align:center;">
+    <div class="spinner"></div>
+    <div class="loader-title" style="font-size:22px;">Rendering map</div>
+    <div class="loader-sub" id="loadingText" style="margin-bottom:0;">Preparing…</div>
+  </div>
+</div>
+
+<script>
+// Upload outage and lightning files to generate a map.
+const SVC_RINGS = [{"r":[[30.60668,-96.8353],[30.60212,-96.83602],[30.59932,-96.83794],[30.59383,-96.83552],[30.58953,-96.81126],[30.58224,-96.80536],[30.57818,-96.80163],[30.57399,-96.79568],[30.56635,-96.79398],[30.56674,-96.78097],[30.56575,-96.76613],[30.56563,-96.76437],[30.56184,-96.75788],[30.55662,-96.75824],[30.53605,-96.77088],[30.51707,-96.76904],[30.5061,-96.76103],[30.48335,-96.77139],[30.48219,-96.78563],[30.48581,-96.79556],[30.48418,-96.80141],[30.48407,-96.80437],[30.48745,-96.80824],[30.48891,-96.81152],[30.48815,-96.81451],[30.48732,-96.81446],[30.48226,-96.8149],[30.48129,-96.80741],[30.47907,-96.80365],[30.47232,-96.80154],[30.46258,-96.80588],[30.44491,-96.80825],[30.42917,-96.80249],[30.4277,-96.80144],[30.42669,-96.80139],[30.42651,-96.80139],[30.41933,-96.8008],[30.41249,-96.80502],[30.39378,-96.80827],[30.38654,-96.80952],[30.37671,-96.80672],[30.37649,-96.8059],[30.37626,-96.80508],[30.37408,-96.80216],[30.36921,-96.79287],[30.36999,-96.78355],[30.36982,-96.77508],[30.35974,-96.77182],[30.3439,-96.75498],[30.33972,-96.75146],[30.32898,-96.75437],[30.31386,-96.74402],[30.31116,-96.70752],[30.30781,-96.70017],[30.30301,-96.68966],[30.28244,-96.69677],[30.28244,-96.70163],[30.28247,-96.72345],[30.28608,-96.73295],[30.28322,-96.74159],[30.27724,-96.74951],[30.26871,-96.75203],[30.26093,-96.75562],[30.25356,-96.76525],[30.24586,-96.76333],[30.24742,-96.75062],[30.2364,-96.752],[30.23331,-96.75483],[30.22778,-96.75273],[30.21725,-96.74338],[30.20798,-96.73375],[30.19762,-96.72553],[30.19652,-96.72466],[30.19105,-96.72738],[30.18821,-96.72879],[30.18706,-96.7285],[30.17544,-96.72559],[30.16518,-96.73416],[30.16385,-96.74284],[30.16228,-96.75316],[30.15391,-96.76343],[30.14065,-96.76448],[29.93416,-96.95653],[29.92518,-96.97309],[29.9308,-97.1056],[29.93533,-97.10738],[29.93359,-97.11546],[29.93271,-97.12432],[29.9317,-97.12713],[29.92918,-97.13414],[29.93225,-97.15745],[29.93469,-97.16497],[29.93654,-97.18502],[29.94092,-97.1973],[29.9456,-97.20105],[29.95868,-97.21152],[29.97583,-97.22672],[29.98643,-97.2518],[29.99769,-97.25857],[29.99703,-97.2725],[29.99702,-97.27482],[30.00066,-97.28022],[30.01018,-97.29189],[30.01397,-97.29208],[30.02179,-97.29247],[30.02389,-97.29396],[30.02857,-97.29509],[30.02883,-97.29318],[30.02986,-97.29078],[30.02976,-97.28627],[30.01385,-97.24994],[30.01961,-97.23482],[30.02439,-97.21359],[30.05027,-97.20287],[30.05015,-97.19926],[30.04083,-97.19038],[30.03085,-97.18565],[30.03018,-97.18533],[30.03219,-97.18111],[30.03628,-97.1811],[30.03763,-97.1811],[30.04041,-97.18179],[30.04488,-97.17711],[30.0449,-97.17709],[30.04491,-97.1771],[30.05112,-97.18255],[30.06085,-97.1847],[30.06343,-97.18311],[30.06343,-97.1829],[30.06295,-97.17188],[30.06287,-97.16995],[30.07139,-97.16693],[30.12173,-97.15749],[30.12579,-97.15973],[30.12848,-97.16122],[30.14853,-97.16386],[30.15932,-97.16285],[30.15957,-97.16189],[30.15985,-97.16085],[30.16259,-97.16147],[30.1655,-97.16486],[30.16555,-97.165],[30.16722,-97.16984],[30.157,-97.17853],[30.12186,-97.20178],[30.12564,-97.23421],[30.13462,-97.24762],[30.13566,-97.24875],[30.13556,-97.25063],[30.13703,-97.25105],[30.1379,-97.25169],[30.13862,-97.25303],[30.1398,-97.25163],[30.14265,-97.24649],[30.14274,-97.24841],[30.14448,-97.25005],[30.14543,-97.25059],[30.1458,-97.25191],[30.14425,-97.25657],[30.14475,-97.2584],[30.14447,-97.25983],[30.13947,-97.25956],[30.14254,-97.27232],[30.15658,-97.27248],[30.16346,-97.2559],[30.15715,-97.24863],[30.15881,-97.24514],[30.15923,-97.241],[30.15703,-97.23962],[30.15761,-97.2371],[30.15766,-97.23523],[30.15939,-97.23374],[30.16082,-97.23538],[30.16251,-97.23567],[30.16311,-97.23566],[30.16379,-97.23689],[30.16457,-97.23655],[30.16578,-97.23425],[30.16749,-97.23333],[30.17731,-97.23268],[30.20222,-97.24365],[30.21768,-97.21951],[30.24678,-97.24585],[30.25574,-97.2492],[30.25688,-97.2476],[30.25999,-97.24323],[30.26675,-97.26238],[30.26457,-97.26759],[30.25907,-97.28067],[30.22984,-97.30832],[30.27464,-97.32078],[30.27763,-97.3258],[30.2801,-97.32996],[30.27813,-97.33212],[30.27163,-97.33925],[30.25101,-97.33978],[30.25367,-97.34728],[30.25332,-97.35687],[30.24363,-97.37531],[30.24298,-97.37654],[30.2506,-97.3971],[30.24747,-97.39889],[30.24647,-97.39949],[30.23752,-97.40565],[30.22935,-97.41287],[30.22468,-97.42385],[30.22749,-97.42975],[30.22412,-97.43491],[30.22608,-97.43502],[30.23183,-97.43144],[30.23656,-97.43383],[30.25411,-97.43506],[30.25744,-97.44266],[30.25443,-97.44688],[30.25057,-97.45306],[30.24719,-97.45848],[30.24037,-97.46742],[30.2445,-97.47049],[30.24664,-97.47219],[30.24817,-97.47852],[30.2457,-97.48371],[30.2477,-97.48717],[30.24845,-97.48765],[30.24972,-97.49018],[30.23515,-97.51156],[30.23503,-97.5182],[30.23797,-97.5205],[30.24801,-97.52231],[30.24804,-97.53703],[30.24805,-97.53927],[30.24802,-97.53945],[30.24802,-97.54004],[30.27343,-97.56706],[30.28691,-97.58141],[30.33381,-97.60706],[30.34323,-97.62083],[30.35459,-97.62258],[30.36456,-97.6199],[30.36889,-97.61491],[30.36778,-97.60705],[30.38352,-97.58655],[30.56048,-97.21082],[30.61247,-96.8451],[30.60668,-96.8353]],"d":"Giddings","c":"#f59e0b"},{"r":[[30.15391,-96.76343],[30.16228,-96.75316],[30.16385,-96.74284],[30.16518,-96.73416],[30.17544,-96.72559],[30.18706,-96.7285],[30.18821,-96.72879],[30.19105,-96.72738],[30.19652,-96.72466],[30.19762,-96.72553],[30.20798,-96.73375],[30.21725,-96.74338],[30.22778,-96.75273],[30.23331,-96.75483],[30.2364,-96.752],[30.24742,-96.75062],[30.24586,-96.76333],[30.25356,-96.76525],[30.26093,-96.75562],[30.26871,-96.75203],[30.27724,-96.74951],[30.28322,-96.74159],[30.28608,-96.73295],[30.28247,-96.72345],[30.28244,-96.70163],[30.28244,-96.69677],[30.30301,-96.68966],[30.30781,-96.70017],[30.31116,-96.70752],[30.31386,-96.74402],[30.32898,-96.75437],[30.33972,-96.75146],[30.3439,-96.75498],[30.35157,-96.76291],[30.35974,-96.77182],[30.36982,-96.77508],[30.36999,-96.78355],[30.36921,-96.79287],[30.37408,-96.80216],[30.37626,-96.80508],[30.37649,-96.8059],[30.37671,-96.80672],[30.38654,-96.80952],[30.39943,-96.8069],[30.41249,-96.80502],[30.41933,-96.8008],[30.42669,-96.80139],[30.4277,-96.80144],[30.42917,-96.80249],[30.44491,-96.80825],[30.46258,-96.80588],[30.47232,-96.80154],[30.47907,-96.80365],[30.48129,-96.80741],[30.48226,-96.8149],[30.48732,-96.81446],[30.48815,-96.81451],[30.48891,-96.81152],[30.48745,-96.80824],[30.48407,-96.80437],[30.48418,-96.80141],[30.48581,-96.79556],[30.48219,-96.78563],[30.48335,-96.77139],[30.5061,-96.76103],[30.51707,-96.76904],[30.53605,-96.77088],[30.55136,-96.76101],[30.55526,-96.75896],[30.55662,-96.75824],[30.56184,-96.75788],[30.56563,-96.76437],[30.56575,-96.76613],[30.56674,-96.78097],[30.56635,-96.79398],[30.57399,-96.79568],[30.57818,-96.80163],[30.58224,-96.80536],[30.58953,-96.81126],[30.59383,-96.83552],[30.59932,-96.83794],[30.60212,-96.83602],[30.60281,-96.83555],[30.60667,-96.8353],[30.60668,-96.8353],[30.61875,-96.8334],[30.64102,-96.79854],[30.64102,-96.79854],[30.64109,-96.79842],[30.69583,-96.6986],[30.72296,-96.63459],[30.72388,-96.61812],[30.71973,-96.60151],[30.69965,-96.57335],[30.39306,-96.19063],[30.3691,-96.16811],[30.28463,-96.09151],[30.22471,-96.10123],[30.09416,-96.16568],[30.08608,-96.16974],[29.83916,-96.47062],[29.83105,-96.50021],[29.83311,-96.70453],[29.83335,-96.70573],[29.83488,-96.71052],[29.85731,-96.71531],[30.14007,-96.76453],[30.15391,-96.76343]],"d":"Brenham","c":"#34d399"},{"r":[[30.15668,-97.6071],[30.13608,-97.59892],[30.13063,-97.5948],[30.13003,-97.59401],[30.13005,-97.59269],[30.12933,-97.58997],[30.13431,-97.57961],[30.1365,-97.57822],[30.13623,-97.57689],[30.13703,-97.5739],[30.13942,-97.57103],[30.13979,-97.56888],[30.13727,-97.56315],[30.13965,-97.56082],[30.14013,-97.56049],[30.14045,-97.56028],[30.14386,-97.55806],[30.14639,-97.5564],[30.14646,-97.55636],[30.14551,-97.55055],[30.14367,-97.54109],[30.14318,-97.53833],[30.13863,-97.52863],[30.12416,-97.51912],[30.1154,-97.51048],[30.10714,-97.51041],[30.09739,-97.51618],[30.0987,-97.52285],[30.09879,-97.52328],[30.0909,-97.534],[30.08922,-97.53445],[30.08907,-97.53465],[30.08722,-97.53708],[30.08569,-97.53707],[30.08516,-97.53557],[30.08508,-97.53559],[30.07706,-97.54917],[30.06787,-97.54738],[30.05921,-97.5456],[30.05762,-97.53964],[30.05185,-97.5287],[30.04561,-97.52174],[30.04016,-97.52378],[30.03738,-97.52302],[30.02677,-97.52016],[30.02028,-97.50528],[30.01423,-97.5038],[30.00896,-97.49243],[30.00905,-97.49242],[30.00904,-97.4924],[30.02026,-97.49085],[30.0279,-97.48979],[30.03791,-97.47347],[30.03714,-97.46013],[30.03697,-97.45874],[30.03832,-97.45738],[30.04245,-97.45206],[30.06783,-97.43123],[30.06438,-97.41816],[30.0609,-97.41433],[30.05712,-97.41029],[30.05423,-97.40965],[30.05343,-97.39988],[30.05105,-97.40036],[30.04972,-97.40655],[30.04745,-97.41035],[30.04701,-97.4111],[30.044,-97.41152],[30.03997,-97.4159],[30.03996,-97.41587],[30.0399,-97.41593],[30.03001,-97.39585],[30.03175,-97.3919],[30.03829,-97.37652],[30.04304,-97.37122],[30.04375,-97.37039],[30.04216,-97.36615],[30.03485,-97.35919],[30.02909,-97.36583],[30.02586,-97.3745],[30.0258,-97.37451],[30.02579,-97.37454],[30.00491,-97.3764],[30.00317,-97.36286],[30.00461,-97.35389],[30.00677,-97.33988],[30.00713,-97.33831],[30.00728,-97.33734],[30.01306,-97.31181],[30.01313,-97.31178],[30.01313,-97.31178],[30.02498,-97.30682],[30.02733,-97.30428],[30.02856,-97.30299],[30.02933,-97.30216],[30.02959,-97.30191],[30.03264,-97.29901],[30.03239,-97.29848],[30.03274,-97.29806],[30.03208,-97.29594],[30.03101,-97.29568],[30.02857,-97.29509],[30.02389,-97.29397],[30.02179,-97.29247],[30.01397,-97.29208],[30.01018,-97.29189],[30.00066,-97.28022],[29.99702,-97.27482],[29.99697,-97.27376],[29.99703,-97.2725],[29.99703,-97.2708],[29.99769,-97.25857],[29.98643,-97.2518],[29.97583,-97.22672],[29.95868,-97.21152],[29.95705,-97.21049],[29.94092,-97.1973],[29.93654,-97.18502],[29.93469,-97.16497],[29.93225,-97.15745],[29.92918,-97.13414],[29.9317,-97.12713],[29.93271,-97.12432],[29.93359,-97.11546],[29.93533,-97.10738],[29.9308,-97.1056],[29.92838,-97.11251],[29.89412,-97.13238],[29.87726,-97.14266],[29.61395,-97.58616],[29.60789,-97.5994],[29.60427,-97.60855],[29.61373,-97.76748],[29.61677,-97.78927],[29.63696,-97.81487],[29.77536,-97.97017],[29.78314,-97.97672],[29.78372,-97.9772],[29.81731,-97.99652],[30.16799,-97.73998],[30.16878,-97.73932],[30.16916,-97.73829],[30.16922,-97.68208],[30.1571,-97.61504],[30.15668,-97.6071]],"d":"Maxwell","c":"#a78bfa"},{"r":[[30.16311,-97.23566],[30.16251,-97.23567],[30.16082,-97.23538],[30.15939,-97.23374],[30.15766,-97.23523],[30.15761,-97.2371],[30.15703,-97.23962],[30.15923,-97.241],[30.15881,-97.24514],[30.15715,-97.24863],[30.16346,-97.2559],[30.15658,-97.27248],[30.14254,-97.27232],[30.13947,-97.25956],[30.14447,-97.25983],[30.14475,-97.2584],[30.14425,-97.25657],[30.1458,-97.25191],[30.14543,-97.25059],[30.14448,-97.25005],[30.14274,-97.24841],[30.14265,-97.24649],[30.1398,-97.25163],[30.13862,-97.25303],[30.1379,-97.25169],[30.13703,-97.25105],[30.13556,-97.25063],[30.13566,-97.24875],[30.13462,-97.24762],[30.12564,-97.23421],[30.12186,-97.20178],[30.157,-97.17853],[30.16722,-97.16984],[30.16555,-97.165],[30.1655,-97.16486],[30.16259,-97.16147],[30.15985,-97.16085],[30.15957,-97.16189],[30.15932,-97.16285],[30.14853,-97.16386],[30.12848,-97.16122],[30.12579,-97.15973],[30.12173,-97.15749],[30.07139,-97.16693],[30.06287,-97.16995],[30.06295,-97.17188],[30.06343,-97.1829],[30.06343,-97.18311],[30.06085,-97.1847],[30.05112,-97.18255],[30.04491,-97.1771],[30.0449,-97.17709],[30.04488,-97.17711],[30.04041,-97.18179],[30.03763,-97.1811],[30.03628,-97.1811],[30.03219,-97.18111],[30.03018,-97.18533],[30.03085,-97.18565],[30.04083,-97.19038],[30.05015,-97.19926],[30.05027,-97.20287],[30.04195,-97.20644],[30.02439,-97.21359],[30.01961,-97.23482],[30.01385,-97.24994],[30.02976,-97.28627],[30.02983,-97.28861],[30.02986,-97.29078],[30.02883,-97.29318],[30.02857,-97.29509],[30.03101,-97.29568],[30.03208,-97.29594],[30.03274,-97.29806],[30.03239,-97.29848],[30.03264,-97.29901],[30.02959,-97.30191],[30.02856,-97.30299],[30.02504,-97.3068],[30.02498,-97.30682],[30.02497,-97.30683],[30.01313,-97.31178],[30.00713,-97.33831],[30.00461,-97.35389],[30.00324,-97.36282],[30.00498,-97.37636],[30.0258,-97.37451],[30.02902,-97.36587],[30.03483,-97.35917],[30.03485,-97.35919],[30.0349,-97.35914],[30.04223,-97.36611],[30.04382,-97.37035],[30.04304,-97.37122],[30.03847,-97.3766],[30.03175,-97.3919],[30.03008,-97.39581],[30.03996,-97.41587],[30.04396,-97.41153],[30.044,-97.41152],[30.04403,-97.41149],[30.04701,-97.4111],[30.04745,-97.41035],[30.04964,-97.40658],[30.05098,-97.40037],[30.05105,-97.40036],[30.05106,-97.40034],[30.0535,-97.39984],[30.0543,-97.40962],[30.05711,-97.41027],[30.05712,-97.41029],[30.05725,-97.41032],[30.0609,-97.41433],[30.06445,-97.41812],[30.0679,-97.43119],[30.04615,-97.44926],[30.04245,-97.45206],[30.03835,-97.45734],[30.03704,-97.45871],[30.03714,-97.46013],[30.03798,-97.47344],[30.02796,-97.48979],[30.0279,-97.48979],[30.02789,-97.48982],[30.02026,-97.49085],[30.00905,-97.49242],[30.0143,-97.50377],[30.02035,-97.50525],[30.02684,-97.52013],[30.04023,-97.52374],[30.04568,-97.52171],[30.05192,-97.52866],[30.05769,-97.5396],[30.05921,-97.5456],[30.07706,-97.54917],[30.08508,-97.53559],[30.08515,-97.53555],[30.08516,-97.53557],[30.08569,-97.53707],[30.08722,-97.53708],[30.08907,-97.53465],[30.08922,-97.53445],[30.0909,-97.534],[30.09879,-97.52328],[30.0987,-97.52285],[30.09739,-97.51618],[30.10713,-97.51041],[30.10714,-97.51041],[30.1072,-97.51037],[30.11547,-97.51045],[30.12423,-97.51909],[30.1387,-97.52859],[30.14318,-97.53833],[30.14551,-97.55055],[30.14558,-97.55088],[30.14646,-97.55636],[30.14386,-97.55806],[30.13965,-97.56082],[30.13727,-97.56315],[30.13986,-97.56885],[30.13949,-97.57099],[30.1371,-97.57386],[30.1363,-97.57685],[30.13657,-97.57819],[30.13438,-97.57957],[30.1294,-97.58993],[30.13012,-97.59266],[30.1301,-97.59398],[30.13091,-97.59492],[30.13615,-97.59889],[30.13981,-97.60034],[30.14495,-97.60238],[30.1501,-97.60442],[30.15667,-97.60704],[30.15668,-97.6071],[30.2225,-97.63326],[30.22678,-97.63074],[30.23462,-97.62291],[30.23643,-97.61858],[30.24802,-97.53945],[30.24804,-97.53703],[30.24801,-97.52231],[30.23797,-97.5205],[30.23503,-97.5182],[30.23515,-97.51156],[30.24972,-97.49018],[30.24844,-97.48771],[30.2477,-97.48717],[30.2457,-97.48371],[30.24817,-97.47852],[30.24664,-97.47219],[30.24037,-97.46742],[30.24719,-97.45848],[30.25057,-97.45306],[30.25443,-97.44688],[30.25744,-97.44266],[30.25411,-97.43506],[30.23656,-97.43383],[30.23183,-97.43144],[30.22608,-97.43502],[30.22412,-97.43491],[30.22749,-97.42975],[30.22468,-97.42385],[30.22935,-97.41287],[30.23745,-97.4057],[30.23752,-97.40565],[30.24647,-97.39949],[30.24675,-97.3993],[30.24747,-97.39889],[30.2506,-97.3971],[30.24298,-97.37654],[30.24363,-97.37531],[30.25332,-97.35687],[30.25367,-97.34728],[30.25101,-97.33978],[30.27163,-97.33925],[30.27813,-97.33212],[30.2801,-97.32996],[30.27763,-97.3258],[30.27464,-97.32078],[30.22984,-97.30832],[30.25907,-97.28067],[30.26457,-97.26759],[30.26675,-97.26238],[30.25999,-97.24323],[30.25688,-97.2476],[30.25574,-97.2492],[30.24678,-97.24585],[30.21768,-97.21951],[30.20222,-97.24365],[30.17731,-97.23268],[30.16749,-97.23333],[30.16578,-97.23425],[30.16457,-97.23655],[30.16379,-97.23689],[30.16311,-97.23566]],"d":"Red Rock/Bastrop","c":"#fb7185"},{"r":[[30.60212,-96.83602],[30.60668,-96.8353],[30.60667,-96.8353],[30.60281,-96.83555],[30.60212,-96.83602]],"d":"parcel","c":"#38bdf8"},{"r":[[30.53605,-96.77088],[30.55662,-96.75824],[30.55526,-96.75896],[30.55136,-96.76101],[30.53605,-96.77088]],"d":"parcel","c":"#38bdf8"},{"r":[[30.38654,-96.80952],[30.39378,-96.80827],[30.41249,-96.80502],[30.39943,-96.8069],[30.38654,-96.80952]],"d":"parcel","c":"#38bdf8"},{"r":[[30.3439,-96.75498],[30.35974,-96.77182],[30.35157,-96.76291],[30.3439,-96.75498]],"d":"parcel","c":"#38bdf8"},{"r":[[30.02179,-97.29247],[30.02389,-97.29397],[30.02857,-97.29509],[30.02389,-97.29396],[30.02179,-97.29247]],"d":"parcel","c":"#38bdf8"},{"r":[[29.99702,-97.27482],[29.99703,-97.2725],[29.99697,-97.27376],[29.99702,-97.27482]],"d":"parcel","c":"#38bdf8"},{"r":[[30.2477,-97.48717],[30.24844,-97.48771],[30.24972,-97.49018],[30.24845,-97.48765],[30.2477,-97.48717]],"d":"parcel","c":"#38bdf8"},{"r":[[30.24037,-97.46742],[30.24664,-97.47219],[30.2445,-97.47049],[30.24037,-97.46742]],"d":"parcel","c":"#38bdf8"},{"r":[[30.24802,-97.53945],[30.24805,-97.53927],[30.24804,-97.53703],[30.24802,-97.53945]],"d":"parcel","c":"#38bdf8"},{"r":[[30.16082,-97.23538],[30.16251,-97.23567],[30.16311,-97.23566],[30.16251,-97.23567],[30.16082,-97.23538]],"d":"parcel","c":"#38bdf8"},{"r":[[30.02976,-97.28627],[30.02986,-97.29078],[30.02983,-97.28861],[30.02976,-97.28627]],"d":"parcel","c":"#38bdf8"},{"r":[[30.13727,-97.56315],[30.13979,-97.56888],[30.13942,-97.57103],[30.13703,-97.5739],[30.13623,-97.57689],[30.1365,-97.57822],[30.13431,-97.57961],[30.12933,-97.58997],[30.13005,-97.59269],[30.13003,-97.59401],[30.13063,-97.5948],[30.13608,-97.59892],[30.15668,-97.6071],[30.15667,-97.60704],[30.1501,-97.60442],[30.14495,-97.60238],[30.13981,-97.60034],[30.13615,-97.59889],[30.13091,-97.59492],[30.1301,-97.59398],[30.13012,-97.59266],[30.1294,-97.58993],[30.13438,-97.57957],[30.13657,-97.57819],[30.1363,-97.57685],[30.1371,-97.57386],[30.13949,-97.57099],[30.13986,-97.56885],[30.13727,-97.56315]],"d":"parcel","c":"#38bdf8"},{"r":[[30.14551,-97.55055],[30.14646,-97.55636],[30.14558,-97.55088],[30.14551,-97.55055]],"d":"parcel","c":"#38bdf8"},{"r":[[30.14386,-97.55806],[30.14646,-97.55636],[30.14639,-97.5564],[30.14386,-97.55806]],"d":"parcel","c":"#38bdf8"},{"r":[[30.14318,-97.53833],[30.14367,-97.54109],[30.14551,-97.55055],[30.14318,-97.53833]],"d":"parcel","c":"#38bdf8"},{"r":[[30.10714,-97.51041],[30.1154,-97.51048],[30.12416,-97.51912],[30.13863,-97.52863],[30.14318,-97.53833],[30.1387,-97.52859],[30.12423,-97.51909],[30.11547,-97.51045],[30.1072,-97.51037],[30.10714,-97.51041]],"d":"parcel","c":"#38bdf8"},{"r":[[30.08508,-97.53559],[30.08516,-97.53557],[30.08515,-97.53555],[30.08508,-97.53559]],"d":"parcel","c":"#38bdf8"},{"r":[[30.05921,-97.5456],[30.06787,-97.54738],[30.07706,-97.54917],[30.05921,-97.5456]],"d":"parcel","c":"#38bdf8"},{"r":[[30.0609,-97.41433],[30.06438,-97.41816],[30.06783,-97.43123],[30.04245,-97.45206],[30.04615,-97.44926],[30.0679,-97.43119],[30.06445,-97.41812],[30.0609,-97.41433]],"d":"parcel","c":"#38bdf8"},{"r":[[30.05105,-97.40036],[30.05343,-97.39988],[30.05423,-97.40965],[30.05712,-97.41029],[30.05711,-97.41027],[30.0543,-97.40962],[30.0535,-97.39984],[30.05106,-97.40034],[30.05105,-97.40036]],"d":"parcel","c":"#38bdf8"},{"r":[[30.00905,-97.49242],[30.00896,-97.49243],[30.01423,-97.5038],[30.02028,-97.50528],[30.02677,-97.52016],[30.03738,-97.52302],[30.04016,-97.52378],[30.04561,-97.52174],[30.05185,-97.5287],[30.05762,-97.53964],[30.05921,-97.5456],[30.05769,-97.5396],[30.05192,-97.52866],[30.04568,-97.52171],[30.04023,-97.52374],[30.02684,-97.52013],[30.02035,-97.50525],[30.0143,-97.50377],[30.00905,-97.49242]],"d":"parcel","c":"#38bdf8"},{"r":[[30.044,-97.41152],[30.04701,-97.4111],[30.04403,-97.41149],[30.044,-97.41152]],"d":"parcel","c":"#38bdf8"},{"r":[[30.03485,-97.35919],[30.04216,-97.36615],[30.04375,-97.37039],[30.04304,-97.37122],[30.04382,-97.37035],[30.04223,-97.36611],[30.0349,-97.35914],[30.03485,-97.35919]],"d":"parcel","c":"#38bdf8"},{"r":[[30.03714,-97.46013],[30.03704,-97.45871],[30.03835,-97.45734],[30.04245,-97.45206],[30.03832,-97.45738],[30.03697,-97.45874],[30.03714,-97.46013]],"d":"parcel","c":"#38bdf8"},{"r":[[30.03175,-97.3919],[30.03001,-97.39585],[30.0399,-97.41593],[30.03996,-97.41587],[30.03008,-97.39581],[30.03175,-97.3919]],"d":"parcel","c":"#38bdf8"},{"r":[[30.03714,-97.46013],[30.03791,-97.47347],[30.0279,-97.48979],[30.02796,-97.48979],[30.03798,-97.47344],[30.03714,-97.46013]],"d":"parcel","c":"#38bdf8"},{"r":[[30.02498,-97.30682],[30.02504,-97.3068],[30.02856,-97.30299],[30.02733,-97.30428],[30.02498,-97.30682]],"d":"parcel","c":"#38bdf8"},{"r":[[30.00461,-97.35389],[30.00317,-97.36286],[30.00491,-97.3764],[30.02579,-97.37454],[30.0258,-97.37451],[30.00498,-97.37636],[30.00324,-97.36282],[30.00461,-97.35389]],"d":"parcel","c":"#38bdf8"},{"r":[[30.00713,-97.33831],[30.01313,-97.31178],[30.01306,-97.31181],[30.00728,-97.33734],[30.00713,-97.33831]],"d":"parcel","c":"#38bdf8"}];
+const TOWNS = [{"name":"Bastrop","lat":30.11,"lon":-97.315},{"name":"Giddings","lat":30.183,"lon":-96.93},{"name":"Brenham","lat":30.167,"lon":-96.397},{"name":"La Grange","lat":29.904,"lon":-96.876},{"name":"Smithville","lat":30.009,"lon":-97.157},{"name":"Lockhart","lat":29.885,"lon":-97.67},{"name":"Elgin","lat":30.35,"lon":-97.37},{"name":"Caldwell","lat":30.533,"lon":-96.698},{"name":"Flatonia","lat":29.687,"lon":-97.1},{"name":"Schulenburg","lat":29.682,"lon":-96.903},{"name":"Lexington","lat":30.415,"lon":-97.011},{"name":"Cameron","lat":30.851,"lon":-96.978},{"name":"Somerville","lat":30.347,"lon":-96.531},{"name":"McDade","lat":30.289,"lon":-97.195},{"name":"Seguin","lat":29.569,"lon":-97.964},{"name":"Luling","lat":29.683,"lon":-97.647},{"name":"Gonzales","lat":29.5,"lon":-97.452},{"name":"Weimar","lat":29.702,"lon":-96.778},{"name":"Columbus","lat":29.701,"lon":-96.543},{"name":"Paige","lat":30.193,"lon":-97.14},{"name":"Red Rock","lat":29.998,"lon":-97.455},{"name":"Fayetteville","lat":29.905,"lon":-96.676},{"name":"Burton","lat":30.183,"lon":-96.597},{"name":"Milano","lat":30.713,"lon":-96.863},{"name":"Waelder","lat":29.693,"lon":-97.297}];
+
+const DISTRICT_META = {
+  'Giddings':        { color:'#f59e0b', fill:'#f59e0b' },
+  'Brenham':         { color:'#34d399', fill:'#34d399' },
+  'Maxwell':         { color:'#a78bfa', fill:'#a78bfa' },
+  'Red Rock/Bastrop':{ color:'#fb7185', fill:'#fb7185' },
+  'parcel':          { color:'#38bdf8', fill:'#38bdf8' }
+};
+const STATE = {
+  map: null,
+  canvasRenderer: null,
+  renderers: {},
+  layers: {},
+  baseLayers: {},
+  labelLayer: null,
+  serviceBounds: null,
+  dataReady: false,
+  eventLabel: '',
+	  sourceLabel: '',
+	  outages: [],
+	  strikes: [],
+	  filteredOutages: [],
+	  filteredStrikes: [],
+	  filteredBounds: null,
+	  layerIndex: {},
+	  activePopupMarker: null,
+	  heatLayer: null,
+	  layerOpacity: 0.65,
+	  maxCustomers: 200,
+	  dataTimeRange: null,
+	  layerState: {
+    strikes: true,
+    heat: false,
+    outages: true,
+    correlated: true,
+    service: true,
+    towns: true,
+    labels: true
+  }
+};
+
+function setLoading(show, text='Preparing…') {
+  document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+  document.getElementById('loadingText').textContent = text;
+}
+
+function showUpload(show=true) {
+  document.getElementById('uploadOverlay').style.display = show ? 'flex' : 'none';
+}
+
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+}
+
+function fmtNum(n) {
+  return (Number(n)||0).toLocaleString();
+}
+
+function parseNumber(value) {
+  if (value == null || value === '') return 0;
+  const cleaned = String(value).replace(/,/g, '').trim();
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function lccToWGS84(x_ft, y_ft) {
+  const DEG = Math.PI / 180;
+  const lat0 = 29.66666666666667 * DEG, lon0 = -100.3333333333333 * DEG;
+  const lat1 = 30.11666666666667 * DEG, lat2 = 31.88333333333333 * DEG;
+  const E0 = 2296583.333333333, N0 = 9842500.0, a = 6378137.0;
+  const f = 1 / 298.257222101, e2 = 2 * f - f * f, e = Math.sqrt(e2), ft = 0.3048006096012192;
+  const x = (Number(x_ft) - E0) * ft, y = (Number(y_ft) - N0) * ft;
+  const m = l => Math.cos(l) / Math.sqrt(1 - e2 * Math.sin(l) ** 2);
+  const t = l => Math.tan(Math.PI / 4 - l / 2) / Math.pow((1 - e * Math.sin(l)) / (1 + e * Math.sin(l)), e / 2);
+  const m1 = m(lat1), m2 = m(lat2), t0 = t(lat0), t1 = t(lat1), t2 = t(lat2);
+  const n = (Math.log(m1) - Math.log(m2)) / (Math.log(t1) - Math.log(t2));
+  const F = m1 / (n * Math.pow(t1, n)), r0 = a * F * Math.pow(t0, n);
+  const r = Math.sign(n) * Math.sqrt(x * x + (r0 - y) * (r0 - y));
+  const theta = Math.atan2(x, r0 - y), tt = Math.pow(r / (a * F), 1 / n);
+  const lon = theta / n + lon0;
+  let lat = Math.PI / 2 - 2 * Math.atan(tt);
+  for (let i = 0; i < 15; i++) {
+    const s = Math.sin(lat);
+    const nl = Math.PI / 2 - 2 * Math.atan(tt * Math.pow((1 - e * s) / (1 + e * s), e / 2));
+    if (Math.abs(nl - lat) < 1e-12) break;
+    lat = nl;
+  }
+  return [+(lat / DEG).toFixed(5), +(lon / DEG).toFixed(5)];
+}
+
+function parseDateMaybe(value) {
+  if (!value) return null;
+  const raw = String(value).trim();
+  const normalized = raw
+    .replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2})\.(\d{2})(?:\.(\d{2}))?$/, (_, date, hour, minute, second='00') => `${date}T${hour.padStart(2,'0')}:${minute}:${second}`)
+    .replace(' ', 'T');
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function formatDateTimeLocal(date) {
+  if (!date) return '';
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatDisplayDateTime(date) {
+  return date ? date.toLocaleString([], { month:'2-digit', day:'2-digit', year:'numeric', hour:'numeric', minute:'2-digit' }) : '—';
+}
+
+function getDataTimeRange(outages=STATE.outages, strikes=STATE.strikes) {
+  const times = [];
+  outages.forEach(o => { const d = parseDateMaybe(o.start); if (d) times.push(d.getTime()); });
+  outages.forEach(o => { const d = parseDateMaybe(o.end); if (d) times.push(d.getTime()); });
+  strikes.forEach(s => { const d = parseDateMaybe(s.time); if (d) times.push(d.getTime()); });
+  if (!times.length) return null;
+  return { min: new Date(Math.min(...times)), max: new Date(Math.max(...times)) };
+}
+
+function formatDateRange(outages, strikes) {
+  const range = getDataTimeRange(outages, strikes);
+  if (!range) return 'No event timestamps found.';
+  return `${formatDisplayDateTime(range.min)} → ${formatDisplayDateTime(range.max)}`;
+}
+
+function getActiveTimeRange() {
+  const start = parseDateMaybe(document.getElementById('startDateFilter')?.value);
+  const end = parseDateMaybe(document.getElementById('endDateFilter')?.value);
+  return {
+    startMs: start ? start.getTime() : -Infinity,
+    endMs: end ? end.getTime() : Infinity,
+    start,
+    end
+  };
+}
+
+function isWithinActiveRange(value, fallbackValue='') {
+  const d = parseDateMaybe(value) || parseDateMaybe(fallbackValue);
+  if (!d) return true;
+  const t = d.getTime();
+  const { startMs, endMs } = getActiveTimeRange();
+  return t >= startMs && t <= endMs;
+}
+
+function updateRangeDisplays() {
+  const fullRange = STATE.dataTimeRange || getDataTimeRange();
+  const active = getActiveTimeRange();
+  const shownStart = active.start || fullRange?.min || null;
+  const shownEnd = active.end || fullRange?.max || null;
+  const display = shownStart && shownEnd
+    ? `${formatDisplayDateTime(shownStart)} → ${formatDisplayDateTime(shownEnd)}`
+    : 'No event loaded yet.';
+  document.getElementById('headerSub').textContent = `Data range: ${display}`;
+  document.getElementById('eventRange').textContent = STATE.eventLabel
+    ? `${STATE.eventLabel} · ${display}`
+    : `Data range: ${display}`;
+}
+
+function seedTimeFilterControls() {
+  STATE.dataTimeRange = getDataTimeRange();
+  const start = document.getElementById('startDateFilter');
+  const end = document.getElementById('endDateFilter');
+  if (!start || !end || !STATE.dataTimeRange) {
+    updateRangeDisplays();
+    return;
+  }
+  start.min = formatDateTimeLocal(STATE.dataTimeRange.min);
+  start.max = formatDateTimeLocal(STATE.dataTimeRange.max);
+  end.min = formatDateTimeLocal(STATE.dataTimeRange.min);
+  end.max = formatDateTimeLocal(STATE.dataTimeRange.max);
+  start.value = formatDateTimeLocal(STATE.dataTimeRange.min);
+  end.value = formatDateTimeLocal(STATE.dataTimeRange.max);
+  updateRangeDisplays();
+}
+
+function customerSliderToValue(sliderValue) {
+  const max = Math.max(0, STATE.maxCustomers || 0);
+  const pct = Math.max(0, Math.min(100, Number(sliderValue) || 0)) / 100;
+  return Math.round(max * pct * pct);
+}
+
+function customerValueToSlider(customerValue) {
+  const max = Math.max(1, STATE.maxCustomers || 1);
+  const value = Math.max(0, Math.min(max, Number(customerValue) || 0));
+  return Math.round(Math.sqrt(value / max) * 100);
+}
+
+function setCustomerFilterValue(value, source='input') {
+  const max = Math.max(0, STATE.maxCustomers || 0);
+  const normalized = Math.max(0, Math.min(max, Math.round(Number(value) || 0)));
+  const slider = document.getElementById('customerRange');
+  const input = document.getElementById('customerMinInput');
+  document.getElementById('customerRangeValue').textContent = fmtNum(normalized);
+  if (input) input.value = String(normalized);
+  if (slider && source !== 'slider') slider.value = String(customerValueToSlider(normalized));
+  return normalized;
+}
+
+function weatherGroup(v) {
+  const s = String(v || '').toLowerCase();
+  if (s.includes('storm')) return 'T-Storm';
+  if (s.includes('wind')) return 'Wind';
+  if (s.includes('rain')) return 'Rain';
+  return 'Normal';
+}
+
+function causeGroup(v) {
+  const s = String(v || '').toLowerCase();
+  if (s.includes('lightning')) return 'Lightning';
+  if (s.includes('tree') || s.includes('vegetation')) return 'Trees / Vegetation';
+  if (s.includes('maint')) return 'Maintenance';
+  if (s.includes('member') || s.includes('utility')) return 'Member / Utility';
+  if (s.includes('equip') || s.includes('fuse') || s.includes('transformer') || s.includes('pole') || s.includes('overload')) return 'Equipment';
+  if (s.includes('squirrel') || s.includes('bird') || s.includes('animal')) return 'Wildlife';
+  return 'Other / Unknown';
+}
+
+function causeColor(v) {
+  const g = causeGroup(v);
+  return {
+    'Lightning':'#facc15',
+    'Trees / Vegetation':'#a3e635',
+    'Equipment':'#f97316',
+    'Maintenance':'#818cf8',
+    'Member / Utility':'#f472b6',
+    'Wildlife':'#38bdf8',
+    'Other / Unknown':'#94a3b8'
+  }[g] || '#94a3b8';
+}
+
+const MOMENTARY_THRESHOLD_MINUTES = 5;
+
+function markerRadius(customers) {
+  const n = Number(customers) || 0;
+  return Math.max(4, Math.min(18, 4 + Math.sqrt(n)));
+}
+
+function isMomentaryOutage(outage) {
+  return (Number(outage?.duration) || 0) <= MOMENTARY_THRESHOLD_MINUTES;
+}
+
+function haversineMiles(lat1, lon1, lat2, lon2) {
+  const toRad = d => d * Math.PI / 180;
+  const R = 3958.7613;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function annotateCorrelations(outages, strikes) {
+  if (!strikes.length) return outages;
+  return outages.map(o => {
+    let nearest = null;
+    let best = Infinity;
+    for (const s of strikes) {
+      const d = haversineMiles(o.lat, o.lon, s.lat, s.lon);
+      if (d < best) {
+        best = d;
+        nearest = s;
+      }
+    }
+    const stormRelated = causeGroup(o.cause) === 'Lightning' || weatherGroup(o.weather) === 'T-Storm' || best <= 2.5;
+    return { ...o, nearestStrikeMiles: +best.toFixed(2), nearestStrikeTime: nearest?.time || '', stormRelated };
+  });
+}
+
+function normalizeOutageRow(row) {
+  const x = parseNumber(row['X'] ?? row['x'] ?? 0);
+  const y = parseNumber(row['Y'] ?? row['y'] ?? 0);
+  let lat = parseNumber(row['lat'] ?? row['Lat'] ?? 0);
+  let lon = parseNumber(row['lon'] ?? row['Lon'] ?? 0);
+  if ((!lat || !lon) && x && y) {
+    [lat, lon] = lccToWGS84(x, y);
+  }
+  return {
+    lat, lon,
+    id: String(row['OutageRecID'] ?? row['OutageRecId'] ?? row['id'] ?? ''),
+    sub: String(row['Substation'] ?? row['sub'] ?? ''),
+    feeder: String(row['Feeder'] ?? row['feeder'] ?? ''),
+    district: String(row['District'] ?? row['district'] ?? ''),
+    cause: String(row['Cause Codes'] ?? row['CauseCodes'] ?? row['Cause'] ?? row['cause'] ?? ''),
+    customers: parseNumber(row['CustomersAffected'] ?? row['Customers'] ?? row['customers'] ?? 0),
+    weather: String(row['Weather'] ?? row['weather'] ?? ''),
+    start: String(row['OutageStartTime'] ?? row['StartTime'] ?? row['start'] ?? ''),
+    end: String(row['OutageEndTime'] ?? row['end'] ?? ''),
+    duration: parseNumber(row['InterruptionDuration'] ?? row['Duration'] ?? row['duration'] ?? 0),
+    element: String(row['TroubledElement'] ?? row['Element'] ?? row['element'] ?? ''),
+    crew: String(row['CrewResponsible'] ?? row['crew'] ?? ''),
+    notes: String(row['Notes'] ?? row['notes'] ?? ''),
+    powerStatus: String(row['Power Status'] ?? row['powerStatus'] ?? ''),
+    phase: String(row['OutagedPhase'] ?? row['phase'] ?? '')
+  };
+}
+
+function normalizeStrikeRow(row) {
+  const keys = Object.keys(row || {});
+  const find = patterns => {
+    for (const key of keys) {
+      const lower = key.toLowerCase();
+      if (patterns.some(p => lower.includes(p))) return row[key];
+    }
+    return '';
+  };
+  const lat = parseNumber(find(['lat']));
+  const lon = parseNumber(find(['lon','lng']));
+  return {
+    lat, lon,
+    time: String(find(['timestamp','time_utc','time']) || ''),
+    power: parseNumber(find(['power']) || 0),
+    type: parseNumber(find(['type']) || 0)
+  };
+}
+
+async function parseOutageFile(file) {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  if (!ws) throw new Error('No worksheet found in outage file.');
+  const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+  if (!rows.length) throw new Error('No outage rows found.');
+  const normalized = rows.map(normalizeOutageRow).filter(o => o.lat && o.lon);
+  if (!normalized.length) throw new Error('No outage rows with usable coordinates were found.');
+  return normalized;
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (ch === '"') {
+      if (inQuotes && next === '"') {
+        cell += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (ch === ',' && !inQuotes) {
+      row.push(cell);
+      cell = '';
+      continue;
+    }
+
+    if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && next === '\n') i++;
+      row.push(cell);
+      if (row.some(v => String(v).trim() !== '')) rows.push(row);
+      row = [];
+      cell = '';
+      continue;
+    }
+
+    cell += ch;
+  }
+
+  if (cell !== '' || row.length) {
+    row.push(cell);
+    if (row.some(v => String(v).trim() !== '')) rows.push(row);
+  }
+
+  return rows;
+}
+
+async function parseStrikeFile(file) {
+  const text = await file.text();
+  const rowsRaw = parseCsvRows(text);
+  if (rowsRaw.length < 2) throw new Error('No strike rows found.');
+  const headers = rowsRaw[0].map(h => String(h).trim());
+  const rows = [];
+  for (let i = 1; i < rowsRaw.length; i++) {
+    const vals = rowsRaw[i];
+    const row = {};
+    headers.forEach((h, idx) => row[h] = vals[idx] ?? '');
+    rows.push(normalizeStrikeRow(row));
+  }
+  return rows.filter(s => s.lat && s.lon);
+}
+
+function setDropReady(which, ready, text='') {
+  const drop = document.getElementById(which === 'outage' ? 'dropOutage' : 'dropStrike');
+  const icon = document.getElementById(which === 'outage' ? 'iconOutage' : 'iconStrike');
+  const meta = document.getElementById(which === 'outage' ? 'metaOutage' : 'metaStrike');
+  drop.classList.toggle('ready', ready);
+  icon.textContent = ready ? '✅' : (which === 'outage' ? '📋' : '⚡');
+  meta.textContent = text || (ready ? 'Loaded' : 'No file loaded');
+}
+
+function refreshGenerateState() {
+  const canGenerate = (STATE.outages.length && STATE.strikes.length);
+  document.getElementById('generateBtn').disabled = !canGenerate;
+}
+
+function loadEventData(outages, strikes, label, sourceLabel) {
+  STATE.outages = annotateCorrelations(outages, strikes);
+  STATE.strikes = strikes;
+	  STATE.eventLabel = label || 'Uploaded event';
+	  STATE.sourceLabel = sourceLabel || 'Uploaded files';
+	  STATE.dataReady = true;
+	  document.getElementById('footerSource').textContent = `${STATE.sourceLabel} · ${STATE.outages.length} outages · ${STATE.strikes.length} strikes`;
+	  seedTimeFilterControls();
+	  refreshGenerateState();
+	  if (STATE.map) buildDataLayers();
+	}
+
+function clearMapData() {
+  STATE.filteredOutages = [];
+  STATE.filteredBounds = null;
+	  STATE.layerIndex = {};
+	  STATE.activePopupMarker = null;
+	  STATE.filteredStrikes = [];
+	  STATE.heatLayer = null;
+	  STATE.dataTimeRange = null;
+	  document.getElementById('statStrikes').textContent = '0';
+  document.getElementById('statOutages').textContent = '0';
+  document.getElementById('statCustomers').textContent = '0';
+  document.getElementById('filteredOutagesPill').textContent = 'Filtered outages: 0';
+	  document.getElementById('filteredCustomersPill').textContent = 'Filtered customers: 0';
+	  document.getElementById('eventRange').textContent = 'No event loaded yet.';
+	  document.getElementById('headerSub').textContent = 'Data range: no event loaded yet.';
+	  document.getElementById('startDateFilter').value = '';
+	  document.getElementById('endDateFilter').value = '';
+	  document.getElementById('districtBars').innerHTML = '<div class="mini">No outages match the current filters.</div>';
+  document.getElementById('footerSource').textContent = 'Ready for uploaded event data';
+  if (STATE.layers?.strikes) STATE.layers.strikes.clearLayers();
+  if (STATE.layers?.heat) STATE.layers.heat.clearLayers();
+  if (STATE.layers?.outages) STATE.layers.outages.clearLayers();
+  if (STATE.layers?.correlated) STATE.layers.correlated.clearLayers();
+}
+
+function initMap() {
+  if (STATE.map) return;
+	  STATE.map = L.map('map', {
+	    center: [30.13, -96.97],
+	    zoom: 9,
+	    zoomSnap: 0.25,
+	    zoomDelta: 0.5,
+	    wheelPxPerZoomLevel: 38,
+	    zoomControl: true,
+	    preferCanvas: true
+	  });
+
+  STATE.baseLayers.imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles © Esri',
+    maxZoom: 19
+  });
+  STATE.baseLayers.osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 19
+  });
+  STATE.baseLayers.imagery.addTo(STATE.map);
+
+  STATE.labelLayer = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    opacity: 0.72
+  }).addTo(STATE.map);
+
+  STATE.map.createPane('servicePane');
+  STATE.map.createPane('correlatedPane');
+  STATE.map.createPane('strikesPane');
+  STATE.map.createPane('outagesPane');
+  STATE.map.createPane('townsPane');
+  STATE.map.getPane('servicePane').style.zIndex = 410;
+  STATE.map.getPane('strikesPane').style.zIndex = 620;
+  STATE.map.getPane('townsPane').style.zIndex = 640;
+  STATE.map.getPane('correlatedPane').style.zIndex = 650;
+  STATE.map.getPane('outagesPane').style.zIndex = 680;
+  STATE.map.getPane('popupPane').style.zIndex = 760;
+  STATE.map.getPane('correlatedPane').style.pointerEvents = 'none';
+  STATE.map.getPane('townsPane').style.pointerEvents = 'none';
+
+  STATE.renderers = {
+    strikes: L.canvas({ padding: 0.5, pane: 'strikesPane' }),
+    outages: L.canvas({ padding: 0.5, pane: 'outagesPane' }),
+    correlated: L.canvas({ padding: 0.5, pane: 'correlatedPane' })
+  };
+  STATE.canvasRenderer = STATE.renderers.outages;
+
+  STATE.layers.service = L.layerGroup().addTo(STATE.map);
+  STATE.layers.towns = L.layerGroup().addTo(STATE.map);
+  STATE.layers.strikes = L.layerGroup().addTo(STATE.map);
+  STATE.layers.heat = L.layerGroup();
+  STATE.layers.outages = L.layerGroup().addTo(STATE.map);
+  STATE.layers.correlated = L.layerGroup().addTo(STATE.map);
+
+  renderStaticLayers();
+  wireUI();
+}
+
+function renderStaticLayers() {
+  STATE.layers.service.clearLayers();
+  STATE.layers.towns.clearLayers();
+  const bounds = [];
+  SVC_RINGS.forEach((ring, idx) => {
+    const meta = DISTRICT_META[ring.d] || DISTRICT_META.parcel;
+    const isParcel = ring.d === 'parcel';
+    const poly = L.polygon(ring.r, {
+      pane: 'servicePane',
+      color: meta.color,
+      weight: isParcel ? 1.6 : 2.8,
+      opacity: isParcel ? 0.75 : 0.95,
+      dashArray: isParcel ? '4 6' : '8 8',
+      fillColor: meta.fill,
+      fillOpacity: isParcel ? 0.04 : 0.10
+    });
+    poly.addTo(STATE.layers.service);
+    if (!isParcel) {
+      poly.bindTooltip(ring.d, { sticky: true });
+      const center = poly.getBounds().getCenter();
+      L.marker(center, {
+        icon: L.divIcon({
+          className: 'district-label',
+          html: `<div style="color:${meta.color}">${esc(ring.d)}</div>`,
+          iconSize: [140, 18],
+          iconAnchor: [70, 9]
+        }),
+        interactive: false
+      }).addTo(STATE.layers.service);
+    }
+    ring.r.forEach(pt => bounds.push(pt));
+  });
+  if (bounds.length) STATE.serviceBounds = L.latLngBounds(bounds);
+
+  TOWNS.forEach(t => {
+    L.marker([t.lat, t.lon], {
+      pane: 'townsPane',
+      interactive: false,
+      icon: L.divIcon({
+        className: '',
+        html: `<div style="
+          font-weight:800;
+          font-size:14px;
+          color:#ffffff;
+          text-shadow:0 0 4px #000,0 0 8px #000,1px 1px 0 #000,-1px -1px 0 #000;
+          white-space:nowrap;
+        ">${esc(t.name)}</div>`,
+        iconSize: [120, 20],
+        iconAnchor: [0, 10]
+      })
+    }).addTo(STATE.layers.towns);
+  });
+
+  if (STATE.serviceBounds) {
+    STATE.map.fitBounds(STATE.serviceBounds.pad(0.05));
+  }
+}
+
+function buildDataLayers() {
+  if (!STATE.map) initMap();
+  setLoading(true, 'Building overlays…');
+  setTimeout(() => {
+    STATE.layers.strikes.clearLayers();
+    STATE.layers.outages.clearLayers();
+    STATE.layers.correlated.clearLayers();
+    STATE.layers.heat.clearLayers();
+
+	    populateFilterOptions();
+	    applyFilters();
+    setLoading(false);
+  }, 20);
+}
+
+function populateFilterOptions() {
+  const districts = [...new Set(STATE.outages.map(o => o.district).filter(Boolean))].sort();
+  const causes = [...new Set(STATE.outages.map(o => causeGroup(o.cause)).filter(Boolean))].sort();
+  const weather = [...new Set(STATE.outages.map(o => weatherGroup(o.weather)).filter(Boolean))].sort();
+  const setOptions = (id, values, allLabel) => {
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    sel.innerHTML = `<option value="">${allLabel}</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    if (values.includes(current)) sel.value = current;
+  };
+  setOptions('districtFilter', districts, 'All districts');
+  setOptions('causeFilter', causes, 'All causes');
+	  setOptions('weatherFilter', weather, 'All weather');
+	  const maxCust = Math.max(200, ...STATE.outages.map(o => Number(o.customers) || 0));
+	  STATE.maxCustomers = maxCust;
+	  const range = document.getElementById('customerRange');
+	  range.max = '100';
+	  range.step = '1';
+	  document.getElementById('customerMinInput').max = String(maxCust);
+	  document.getElementById('customerRangeMax').textContent = fmtNum(maxCust);
+	  setCustomerFilterValue(Number(document.getElementById('customerMinInput').value) || 0, 'input');
+	}
+
+function popupValueClass(label, value) {
+  const text = String(value || '').toLowerCase();
+  if (label === 'cause' && text.includes('lightning')) return 'cause-lightning';
+  if (label === 'weather' && (text.includes('storm') || text.includes('t-storm') || text.includes('thunder'))) return 'weather-storm';
+  if (label === 'customers') {
+    const n = Number(value) || 0;
+    if (n >= 100) return 'customers-high';
+    if (n >= 25) return 'customers-mid';
+  }
+  if (label === 'outage id') return 'code';
+  return '';
+}
+
+function popupRow(label, value, small=false) {
+  const cls = popupValueClass(String(label).toLowerCase(), value);
+  return `
+    <div class="popup-row">
+      <div class="popup-k">${esc(label)}</div>
+      <div class="popup-v ${small ? 'small' : ''} ${cls}">${esc(value == null || value === '' ? '—' : value)}</div>
+    </div>`;
+}
+
+function formatPopupStart(value) {
+  if (!value) return '—';
+  const dt = new Date(String(value).replace(' ', 'T'));
+  if (isNaN(dt.getTime())) return String(value);
+  const mo = String(dt.getMonth()+1).padStart(2,'0');
+  const da = String(dt.getDate()).padStart(2,'0');
+  const yr = dt.getFullYear();
+  let hr = dt.getHours();
+  const min = String(dt.getMinutes()).padStart(2,'0');
+  const ap = hr >= 12 ? 'PM' : 'AM';
+  hr = hr % 12 || 12;
+  return `${mo}/${da}/${yr} ${hr}:${min} ${ap}`;
+}
+
+function formatPopupDuration(mins) {
+  const n = Number(mins) || 0;
+  if (n < 60) return `${n}m`;
+  const h = Math.floor(n/60);
+  const m = n % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function outagePopup(o) {
+  const weatherText = String(o.weather || '').replace(/^Weather-/, '') || '—';
+  const nearestStrikeText = Number.isFinite(Number(o.nearestStrikeMiles)) ? `${Number(o.nearestStrikeMiles).toFixed(2)} mi` : '—';
+  const nearestStrikeTimeText = o.nearestStrikeTime ? formatPopupStart(o.nearestStrikeTime) : '—';
+  return `
+    <div class="outage-popup">
+      <div class="outage-popup-header">
+        <div class="outage-popup-title">${esc(o.sub || 'Outage')}</div>
+      </div>
+      <div class="outage-popup-body">
+        ${popupRow('Outage ID', o.id || 'N/A')}
+        ${popupRow('Feeder', o.feeder || '—')}
+        ${popupRow('Element', o.element || '—', true)}
+        ${popupRow('District', o.district || '—')}
+        ${popupRow('Cause', o.cause || '—')}
+        ${popupRow('Customers', fmtNum(o.customers))}
+        ${popupRow('Duration', formatPopupDuration(o.duration))}
+        ${popupRow('Started', formatPopupStart(o.start), true)}
+        ${popupRow('Ended', formatPopupStart(o.end), true)}
+        ${popupRow('Weather', weatherText)}
+        ${popupRow('Crew', o.crew || '—', true)}
+        ${popupRow('Phase', o.phase || '—')}
+        ${popupRow('Status', o.powerStatus || '—', true)}
+        ${o.stormRelated ? popupRow('Nearest strike', nearestStrikeText) : ''}
+        ${o.stormRelated ? popupRow('Strike time', nearestStrikeTimeText, true) : ''}
+      </div>
+    </div>
+  `;
+}
+
+function closeActivePopup() {
+  if (STATE.activePopupMarker) {
+    STATE.activePopupMarker.closePopup();
+    STATE.activePopupMarker = null;
+  }
+}
+
+function updateDistrictBars(data) {
+  const container = document.getElementById('districtBars');
+  const counts = {};
+  data.forEach(o => counts[o.district || 'Unassigned'] = (counts[o.district || 'Unassigned'] || 0) + 1);
+  const entries = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  container.innerHTML = entries.length ? entries.map(([name, count]) => `
+    <div class="bar-wrap">
+      <div class="bar-label"><span>${esc(name)}</span><span>${count}</span></div>
+      <div class="bar"><span style="width:${(count/max)*100}%"></span></div>
+    </div>
+  `).join('') : '<div class="mini">No outages match the current filters.</div>';
+}
+
+function applyFilters() {
+  if (!STATE.dataReady) return;
+  closeActivePopup();
+
+  const search = document.getElementById('searchBox').value.trim().toLowerCase();
+	  const district = document.getElementById('districtFilter').value;
+	  const cause = document.getElementById('causeFilter').value;
+	  const weather = document.getElementById('weatherFilter').value;
+	  const minCust = +document.getElementById('customerMinInput').value || 0;
+	  const correlatedOnly = document.getElementById('correlatedOnly').checked;
+	  const includeMomentary = document.getElementById('includeMomentary').checked;
+	  const { startMs, endMs } = getActiveTimeRange();
+
+	  STATE.filteredOutages = STATE.outages.filter(o => {
+    const hay = [
+      o.id, o.sub, o.feeder, o.district, o.cause, o.weather,
+      o.element, o.crew, o.phase, o.powerStatus
+    ].join(' ').toLowerCase();
+    if (search && !hay.includes(search)) return false;
+    if (district && o.district !== district) return false;
+    if (cause && causeGroup(o.cause) !== cause) return false;
+	    if (weather && weatherGroup(o.weather) !== weather) return false;
+	    if ((Number(o.customers) || 0) < minCust) return false;
+	    const outageStart = parseDateMaybe(o.start);
+	    const outageEnd = parseDateMaybe(o.end) || outageStart;
+	    if (outageStart || outageEnd) {
+	      const begin = outageStart ? outageStart.getTime() : outageEnd.getTime();
+	      const finish = outageEnd ? outageEnd.getTime() : begin;
+	      if (finish < startMs || begin > endMs) return false;
+	    }
+	    if (!includeMomentary && isMomentaryOutage(o)) return false;
+	    if (correlatedOnly && !o.stormRelated) return false;
+	    return true;
+	  });
+
+	  STATE.filteredStrikes = STATE.strikes.filter(s => isWithinActiveRange(s.time));
+	  STATE.layers.outages.clearLayers();
+	  STATE.layers.correlated.clearLayers();
+	  STATE.layers.strikes.clearLayers();
+	  STATE.layers.heat.clearLayers();
+	  STATE.layerIndex = {};
+	  STATE.heatLayer = null;
+
+	  const heatPts = [];
+	  STATE.filteredStrikes.forEach(s => {
+	    const marker = L.circleMarker([s.lat, s.lon], {
+	      pane: 'strikesPane',
+	      renderer: STATE.renderers.strikes,
+	      radius: 1.35,
+	      color: '#facc15',
+	      weight: 0,
+	      fillColor: '#facc15',
+	      fillOpacity: 0.56 * STATE.layerOpacity
+	    });
+	    marker.bindPopup(`
+	      <div style="font-weight:800;margin-bottom:8px;">Lightning strike</div>
+	      <div class="popup-grid">
+	        <div class="k">Time</div><div class="v">${esc(s.time)}</div>
+	        <div class="k">Power</div><div class="v">${esc(s.power)} kA</div>
+	        <div class="k">Type</div><div class="v">${esc(s.type)}</div>
+	        <div class="k">Lat/Lon</div><div class="v">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</div>
+	      </div>
+	    `);
+	    marker.addTo(STATE.layers.strikes);
+	    heatPts.push([s.lat, s.lon, 0.18 + (0.44 * STATE.layerOpacity)]);
+	  });
+	  if (heatPts.length) {
+	    STATE.heatLayer = L.heatLayer(heatPts, {
+	      radius: 18,
+	      blur: 24,
+	      maxZoom: 12,
+	      minOpacity: 0.05 * STATE.layerOpacity,
+	      gradient: {
+	        0.18: `rgba(0, 48, 180, ${STATE.layerOpacity})`,
+	        0.42: `rgba(0, 210, 255, ${STATE.layerOpacity})`,
+	        0.62: `rgba(0, 255, 120, ${STATE.layerOpacity})`,
+	        0.78: `rgba(255, 235, 0, ${STATE.layerOpacity})`,
+	        1.0: `rgba(255, 40, 0, ${STATE.layerOpacity})`
+	      }
+	    }).addTo(STATE.layers.heat);
+	  }
+
+	  const filteredBounds = [];
+	  STATE.filteredOutages.forEach(o => {
+	    const color = causeColor(o.cause);
+	    const radius = markerRadius(o.customers);
+	    const outageOpacity = Math.min(1, 0.78 + (0.20 * STATE.layerOpacity));
+	    const baseStyle = {
+	      pane: 'outagesPane',
+	      renderer: STATE.renderers.outages,
+	      radius,
+		      color: '#050a12',
+		      weight: Math.max(1.6, 2.2 * STATE.layerOpacity),
+		      fillColor: color,
+		      fillOpacity: outageOpacity,
+		      bubblingMouseEvents: false
+		    };
+
+	    const marker = L.circleMarker([o.lat, o.lon], baseStyle).addTo(STATE.layers.outages);
+	    marker.bringToFront();
+    marker._baseStyle = baseStyle;
+    marker.bindPopup(outagePopup(o), { maxWidth: 290, autoPan: true, closeButton: true });
+    marker.on('click', function() { this.openPopup(); });
+    marker.on('popupopen', function() {
+      closeActivePopup();
+      this.setStyle({
+        color: '#ffffff',
+        weight: 2.2,
+        fillOpacity: 1,
+        radius: radius + 1
+      });
+      STATE.activePopupMarker = this;
+    });
+    marker.on('popupclose', function() {
+      this.setStyle(this._baseStyle);
+      if (STATE.activePopupMarker === this) STATE.activePopupMarker = null;
+    });
+    STATE.layerIndex[o.id] = marker;
+
+    if (o.stormRelated) {
+      L.circleMarker([o.lat, o.lon], {
+        pane: 'correlatedPane',
+        renderer: STATE.renderers.correlated,
+        radius: radius + 5,
+	        color: '#15c6b4',
+	        weight: Math.max(0.8, 1.5 * STATE.layerOpacity),
+	        fillOpacity: 0,
+	        opacity: 0.95 * STATE.layerOpacity,
+	        interactive: false
+	      }).addTo(STATE.layers.correlated);
+    }
+    filteredBounds.push([o.lat, o.lon]);
+	  });
+
+	  const totalCustomers = STATE.filteredOutages.reduce((s, o) => s + (Number(o.customers) || 0), 0);
+	  document.getElementById('statStrikes').textContent = fmtNum(STATE.filteredStrikes.length);
+	  document.getElementById('statOutages').textContent = fmtNum(STATE.filteredOutages.length);
+	  document.getElementById('statCustomers').textContent = fmtNum(totalCustomers);
+	  document.getElementById('filteredOutagesPill').textContent = `Filtered outages: ${fmtNum(STATE.filteredOutages.length)}`;
+	  document.getElementById('filteredCustomersPill').textContent = `Filtered customers: ${fmtNum(totalCustomers)}`;
+	  updateRangeDisplays();
+	  updateDistrictBars(STATE.filteredOutages);
+  syncLayerVisibility();
+
+  STATE.filteredBounds = filteredBounds.length ? L.latLngBounds(filteredBounds) : null;
+}
+
+function syncLayerVisibility() {
+  const ensure = (name, group) => {
+    const on = STATE.layerState[name];
+    const has = STATE.map.hasLayer(group);
+    if (on && !has) group.addTo(STATE.map);
+    if (!on && has) STATE.map.removeLayer(group);
+  };
+  ensure('strikes', STATE.layers.strikes);
+  ensure('heat', STATE.layers.heat);
+  ensure('outages', STATE.layers.outages);
+  ensure('correlated', STATE.layers.correlated);
+  ensure('service', STATE.layers.service);
+  ensure('towns', STATE.layers.towns);
+  if (STATE.layerState.labels && !STATE.map.hasLayer(STATE.labelLayer)) STATE.labelLayer.addTo(STATE.map);
+  if (!STATE.layerState.labels && STATE.map.hasLayer(STATE.labelLayer)) STATE.map.removeLayer(STATE.labelLayer);
+  applyLayerOpacity();
+}
+
+function applyLayerOpacity() {
+  if (!STATE.map) return;
+  const opacity = Math.max(0.1, Math.min(1, STATE.layerOpacity || 0.65));
+  ['servicePane','townsPane'].forEach(name => {
+    const pane = STATE.map.getPane(name);
+    if (pane) pane.style.opacity = String(opacity);
+  });
+  if (STATE.labelLayer?.setOpacity) STATE.labelLayer.setOpacity(0.72 * opacity);
+}
+
+function wireUI() {
+  document.querySelectorAll('.toggle[data-layer]').forEach(el => {
+    el.addEventListener('click', () => {
+      const key = el.dataset.layer;
+      STATE.layerState[key] = !STATE.layerState[key];
+      el.classList.toggle('on', STATE.layerState[key]);
+      syncLayerVisibility();
+    });
+  });
+
+  ['searchBox','districtFilter','causeFilter','weatherFilter','correlatedOnly','includeMomentary','startDateFilter','endDateFilter'].forEach(id => {
+    document.getElementById(id).addEventListener('input', applyFilters);
+    document.getElementById(id).addEventListener('change', applyFilters);
+  });
+  document.getElementById('customerRange').addEventListener('input', e => {
+    setCustomerFilterValue(customerSliderToValue(e.target.value), 'slider');
+    applyFilters();
+  });
+  document.getElementById('customerMinInput').addEventListener('input', e => {
+    setCustomerFilterValue(e.target.value, 'input');
+    applyFilters();
+  });
+  document.getElementById('layerOpacityRange').addEventListener('input', e => {
+    STATE.layerOpacity = Math.max(0.1, Math.min(1, (Number(e.target.value) || 65) / 100));
+    document.getElementById('layerOpacityValue').textContent = `${Math.round(STATE.layerOpacity * 100)}%`;
+    applyLayerOpacity();
+    applyFilters();
+  });
+  document.getElementById('baseFilter').addEventListener('change', e => {
+    const v = e.target.value;
+    Object.values(STATE.baseLayers).forEach(layer => { if (STATE.map.hasLayer(layer)) STATE.map.removeLayer(layer); });
+    STATE.baseLayers[v].addTo(STATE.map);
+  });
+  document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+    document.getElementById('searchBox').value = '';
+    document.getElementById('districtFilter').value = '';
+    document.getElementById('causeFilter').value = '';
+    document.getElementById('weatherFilter').value = '';
+    if (STATE.dataTimeRange) {
+      document.getElementById('startDateFilter').value = formatDateTimeLocal(STATE.dataTimeRange.min);
+      document.getElementById('endDateFilter').value = formatDateTimeLocal(STATE.dataTimeRange.max);
+    }
+    setCustomerFilterValue(0, 'input');
+    document.getElementById('correlatedOnly').checked = false;
+    document.getElementById('includeMomentary').checked = true;
+    applyFilters();
+  });
+  document.getElementById('zoomFilteredBtn').addEventListener('click', () => {
+    if (STATE.filteredOutages.length === 1) {
+      const o = STATE.filteredOutages[0];
+      STATE.map.setView([o.lat, o.lon], Math.max(STATE.map.getZoom(), 13));
+      const marker = STATE.layerIndex[o.id];
+      if (marker) marker.openPopup();
+    } else if (STATE.filteredBounds) {
+      STATE.map.fitBounds(STATE.filteredBounds.pad(0.2), { maxZoom: 13 });
+    } else if (STATE.serviceBounds) {
+      STATE.map.fitBounds(STATE.serviceBounds.pad(0.05));
+    }
+  });
+  document.getElementById('searchBox').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const term = e.target.value.trim().toLowerCase();
+    if (!term || !STATE.filteredOutages.length) return;
+    const match = STATE.filteredOutages.find(o => [o.id, o.feeder, o.sub].some(v => String(v || '').toLowerCase() === term)) || STATE.filteredOutages[0];
+    const marker = STATE.layerIndex[match.id];
+    if (marker) {
+      STATE.map.setView([match.lat, match.lon], Math.max(STATE.map.getZoom(), 13));
+      marker.openPopup();
+    }
+  });
+  document.getElementById('exportCsvBtn').addEventListener('click', exportFilteredCsv);
+  document.getElementById('reopenLoader').addEventListener('click', () => showUpload(true));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') showUpload(false);
+  });
+}
+
+function exportFilteredCsv() {
+  const rows = STATE.filteredOutages.map(o => ({
+    OutageRecID: o.id,
+    Substation: o.sub,
+    Feeder: o.feeder,
+    District: o.district,
+    Cause: o.cause,
+    CauseGroup: causeGroup(o.cause),
+    Weather: weatherGroup(o.weather),
+    CustomersAffected: o.customers,
+    OutageStartTime: o.start,
+    InterruptionDuration: o.duration,
+    IsMomentary: isMomentaryOutage(o) ? 'Yes' : 'No',
+    TroubledElement: o.element,
+    NearestStrikeMiles: o.nearestStrikeMiles ?? '',
+    NearestStrikeTime: o.nearestStrikeTime ?? '',
+    Latitude: o.lat,
+    Longitude: o.lon
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const csv = XLSX.utils.sheet_to_csv(ws);
+  const blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const safeLabel = (STATE.eventLabel || 'event').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '');
+  a.download = `${safeLabel || 'event'}_filtered_outages.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function generateMap() {
+  if (!STATE.dataReady) return;
+  initMap();
+  buildDataLayers();
+  showUpload(false);
+}
+
+document.getElementById('generateBtn').addEventListener('click', generateMap);
+document.getElementById('closeLoaderBtn').addEventListener('click', () => showUpload(false));
+document.getElementById('clearFilesBtn').addEventListener('click', () => {
+  STATE.outages = [];
+  STATE.strikes = [];
+	  STATE.dataReady = false;
+	  STATE.eventLabel = '';
+	  STATE.sourceLabel = '';
+	  document.getElementById('headerSub').textContent = 'Data range: no event loaded yet.';
+  document.getElementById('fileOutage').value = '';
+  document.getElementById('fileStrike').value = '';
+  document.getElementById('parseError').textContent = '';
+  setDropReady('outage', false, 'No file loaded');
+  setDropReady('strike', false, 'No file loaded');
+  clearMapData();
+  refreshGenerateState();
+});
+
+document.getElementById('fileOutage').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    setLoading(true, 'Parsing outage file…');
+    const data = await parseOutageFile(file);
+    loadEventData(data, STATE.strikes, file.name, 'Uploaded outage file');
+    setDropReady('outage', true, `${file.name} · ${data.length.toLocaleString()} outages`);
+    document.getElementById('parseError').textContent = '';
+    if (STATE.map && STATE.outages.length && STATE.strikes.length) showUpload(false);
+  } catch (err) {
+    document.getElementById('parseError').textContent = 'Outage file error: ' + err.message;
+    setDropReady('outage', false, 'Could not parse outage file');
+  } finally {
+    setLoading(false);
+  }
+});
+
+document.getElementById('fileStrike').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    setLoading(true, 'Parsing lightning CSV…');
+    const data = await parseStrikeFile(file);
+    loadEventData(STATE.outages, data, file.name, 'Uploaded lightning CSV');
+    setDropReady('strike', true, `${file.name} · ${data.length.toLocaleString()} strikes`);
+    document.getElementById('parseError').textContent = '';
+    if (STATE.map && STATE.outages.length && STATE.strikes.length) showUpload(false);
+  } catch (err) {
+    document.getElementById('parseError').textContent = 'Lightning file error: ' + err.message;
+    setDropReady('strike', false, 'Could not parse lightning CSV');
+  } finally {
+    setLoading(false);
+  }
+});
+
+setDropReady('outage', false, 'No file loaded');
+setDropReady('strike', false, 'No file loaded');
+refreshGenerateState();
+initMap();
+showUpload(true);
+</script><script data-pplx-inline-edit="">
+(function () {
+  if (window === window.top) return;
+
+  const allowedParentOrigins = ["https://www.perplexity.ai","https://perplexity.ai","https://testing.perplexity.ai","https://staging.perplexity.ai","https://*.preview.i.perplexity.ai","http://localhost:3000","http://127.0.0.1:3000","http://localhost:5173","http://127.0.0.1:5173"];
+  const MAX_FONT_BYTES = 500 * 1024;
+  const MAX_TOTAL_FONT_BYTES = 2 * 1024 * 1024;
+  let scrollForwarding = false;
+  let scrollRaf = 0;
+  let trustedTopOrigin = null;
+
+  // Allow entries like "https://*.preview.i.perplexity.ai" — the wildcard
+  // matches a single DNS label (no dots), so "https://*.foo" cannot stretch
+  // across multiple labels.
+  function matchesAllowedOrigin(origin) {
+    if (!origin) return false;
+    for (const entry of allowedParentOrigins) {
+      if (!entry.includes("*")) {
+        if (entry === origin) return true;
+        continue;
+      }
+      const pattern = new RegExp(
+        "^" +
+          entry.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^.]+") +
+          "$",
+      );
+      if (pattern.test(origin)) return true;
+    }
+    return false;
+  }
+
+  // Trust decision: when the sender is same-origin-visible (event.origin is a
+  // real origin like https://www.perplexity.ai) we trust event.origin directly.
+  // When event.origin is "null" (opaque broker srcdoc), we fall back to the
+  // broker's stamped `parentOrigin` to identify the top window. The fallback
+  // is claim-only — we rely on the browser's native `targetOrigin` enforcement
+  // on the response path (see postToTrustedTop) to ensure replies can't be
+  // delivered to anyone but the actual top window of that claimed origin.
+  function getTrustedParentOrigin(event) {
+    const forwardedParentOrigin =
+      typeof event.data.parentOrigin === "string" ? event.data.parentOrigin : null;
+    const parentOrigin = event.origin === "null" ? forwardedParentOrigin : event.origin;
+    return matchesAllowedOrigin(parentOrigin) ? parentOrigin : null;
+  }
+
+  // All responses go to window.top with targetOrigin = the allowlisted origin.
+  // An attacker that iframes us inside their own null-origin broker can claim
+  // any parentOrigin they like, but the browser will drop the reply whenever
+  // the real top's origin doesn't match — so the screenshot never leaves.
+  function postToTrustedTop(message) {
+    if (!trustedTopOrigin) return;
+    try {
+      window.top.postMessage(message, trustedTopOrigin);
+    } catch (_error) {}
+  }
+
+  function inlineAll(original, clone) {
+    if (original.nodeType !== 1 || clone.nodeType !== 1) return;
+
+    try {
+      const computedStyle = getComputedStyle(original);
+      // cssText on a computed style is the serialized declaration in modern
+      // Chromium/Safari — a single read beats enumerating ~400 longhand
+      // properties. Firefox returns "" here, so we fall back on empty.
+      const serialized = computedStyle.cssText;
+      if (serialized) {
+        clone.style.cssText = serialized;
+      } else {
+        const parts = new Array(computedStyle.length);
+        for (let index = 0; index < computedStyle.length; index += 1) {
+          const property = computedStyle[index];
+          parts[index] = `${property}:${computedStyle.getPropertyValue(property)};`;
+        }
+        clone.style.cssText = parts.join("");
+      }
+    } catch (_error) {}
+
+    const originalChildren = original.children;
+    const clonedChildren = clone.children;
+    for (
+      let index = 0;
+      index < originalChildren.length && index < clonedChildren.length;
+      index += 1
+    ) {
+      inlineAll(originalChildren[index], clonedChildren[index]);
+    }
+  }
+
+  function extractFontUrl(srcValue) {
+    const matches = [
+      ...srcValue.matchAll(
+        /url\(["']?([^"')]+)["']?\)(?:\s*format\(["']?([^"')]+)["']?\))?/gi,
+      ),
+    ];
+    if (matches.length === 0) return null;
+    const woff2 = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff2"));
+    if (woff2) return woff2[1];
+    const woff = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff"));
+    if (woff) return woff[1];
+    return matches[0][1];
+  }
+
+  // Cache resolved font URL -> data URI across captures. Fonts on a page
+  // essentially never change, and a batch run emits multiple captures back to
+  // back — without this we'd refetch + re-base64 every time.
+  const fontDataUriCache = new Map();
+  const SRC_DECLARATION_RE = /src\s*:\s*[^;}]+/i;
+
+  async function fetchAsDataUri(url) {
+    if (fontDataUriCache.has(url)) return fontDataUriCache.get(url);
+    let dataUri = null;
+    try {
+      const response = await fetch(url, { mode: "cors", credentials: "omit" });
+      if (response.ok) {
+        const blob = await response.blob();
+        if (blob.size <= MAX_FONT_BYTES) {
+          dataUri = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () =>
+              resolve(typeof reader.result === "string" ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          });
+        }
+      }
+    } catch (_error) {
+      dataUri = null;
+    }
+    fontDataUriCache.set(url, dataUri);
+    return dataUri;
+  }
+
+  function collectFontFaceRuleTexts() {
+    const rules = [];
+    for (const sheet of document.styleSheets) {
+      let cssRules;
+      try {
+        cssRules = sheet.cssRules;
+      } catch (_error) {
+        continue;
+      }
+      if (!cssRules) continue;
+      for (const rule of cssRules) {
+        const cssText = rule.cssText || "";
+        if (cssText.startsWith("@font-face")) rules.push(cssText);
+      }
+    }
+    return rules;
+  }
+
+  async function buildInlinedFontCss() {
+    const ruleTexts = collectFontFaceRuleTexts();
+    if (ruleTexts.length === 0) return null;
+
+    const resolved = ruleTexts.map((cssText) => {
+      if (!SRC_DECLARATION_RE.test(cssText)) return null;
+      const srcMatch = cssText.match(/src\s*:\s*([^;}]+)[;}]/i);
+      if (!srcMatch) return null;
+      const url = extractFontUrl(srcMatch[1]);
+      if (!url) return null;
+      try {
+        return { cssText, url: new URL(url, document.baseURI).href };
+      } catch (_error) {
+        return null;
+      }
+    });
+
+    const dataUris = await Promise.all(
+      resolved.map((entry) => (entry ? fetchAsDataUri(entry.url) : Promise.resolve(null))),
+    );
+
+    const inlined = [];
+    let totalBytes = 0;
+    for (let index = 0; index < resolved.length; index += 1) {
+      const entry = resolved[index];
+      const dataUri = dataUris[index];
+      if (!entry || !dataUri) continue;
+      const approxBytes = dataUri.length * 0.75;
+      if (totalBytes + approxBytes > MAX_TOTAL_FONT_BYTES) break;
+      totalBytes += approxBytes;
+      inlined.push(entry.cssText.replace(SRC_DECLARATION_RE, `src: url("${dataUri}")`));
+    }
+    return inlined.length > 0 ? inlined.join("\n") : null;
+  }
+
+  function stripExternal(clone) {
+    const images = clone.querySelectorAll("img");
+    for (let index = 0; index < images.length; index += 1) {
+      const src = images[index].getAttribute("src");
+      if (src && !src.startsWith("data:")) images[index].removeAttribute("src");
+    }
+
+    const elements = clone.querySelectorAll("*");
+    for (let index = 0; index < elements.length; index += 1) {
+      const style = elements[index].style.cssText;
+      if (style && style.includes("url(")) {
+        elements[index].style.cssText = style.replace(
+          /url\(["']?(?!data:)[^)"']*["']?\)/gi,
+          "none",
+        );
+      }
+    }
+  }
+
+  function emitScroll() {
+    scrollRaf = 0;
+    if (!scrollForwarding) return;
+    postToTrustedTop({
+      type: "INLINE_EDIT_SCROLL",
+      scrollX: window.scrollX,
+      scrollY: window.scrollY,
+    });
+  }
+
+  window.addEventListener(
+    "scroll",
+    function () {
+      if (!scrollForwarding || scrollRaf) return;
+      scrollRaf = requestAnimationFrame(emitScroll);
+    },
+    { passive: true, capture: true },
+  );
+
+  async function handleCaptureRequest(event) {
+    const requestId = event.data.requestId;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    function postResult(dataUrl) {
+      postToTrustedTop({
+        type: "INLINE_EDIT_SCREENSHOT_RESULT",
+        requestId,
+        dataUrl,
+        scrollX,
+        scrollY,
+      });
+    }
+
+    try {
+      // Wait for any pending web fonts to resolve so both inline metrics and
+      // the @font-face inlining below see the same loaded faces.
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (_error) {}
+      }
+
+      const clone = document.documentElement.cloneNode(true);
+      inlineAll(document.documentElement, clone);
+
+      const removedNodes = clone.querySelectorAll("script,link[rel=\"stylesheet\"],style");
+      for (let index = 0; index < removedNodes.length; index += 1) {
+        removedNodes[index].remove();
+      }
+
+      stripExternal(clone);
+
+      // Re-embed web fonts as data-URI @font-face rules so the SVG rasterizer
+      // can resolve them — external font URLs aren't fetched during
+      // foreignObject rendering, which would otherwise force a fallback face
+      // and change text metrics.
+      const inlinedFontCss = await buildInlinedFontCss();
+      if (inlinedFontCss) {
+        const styleEl = document.createElement("style");
+        styleEl.textContent = inlinedFontCss;
+        const head = clone.querySelector("head");
+        if (head) head.appendChild(styleEl);
+        else clone.insertBefore(styleEl, clone.firstChild);
+      }
+
+      const html = new XMLSerializer().serializeToString(clone);
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+        '<foreignObject width="100%" height="100%">' +
+        `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;overflow:hidden">` +
+        `<div style="transform:translate(-${scrollX}px,-${scrollY}px);transform-origin:top left">` +
+        html +
+        "</div></div></foreignObject></svg>";
+      const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      const image = new Image();
+      image.onload = function () {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+        postResult(canvas.toDataURL("image/png"));
+      };
+      image.onerror = function () {
+        postResult(null);
+      };
+      image.src = svgUrl;
+    } catch (_error) {
+      postResult(null);
+    }
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!event.data) return;
+    // Only accept messages from the direct parent frame. Blocks sibling /
+    // unrelated-window postMessage senders that could otherwise reach us.
+    if (event.source !== window.parent) return;
+
+    const trustedParentOrigin = getTrustedParentOrigin(event);
+    if (!trustedParentOrigin) return;
+    trustedTopOrigin = trustedParentOrigin;
+
+    if (event.data.type === "INLINE_EDIT_SCROLL_START") {
+      scrollForwarding = true;
+      emitScroll();
+      return;
+    }
+
+    if (event.data.type === "INLINE_EDIT_SCROLL_STOP") {
+      scrollForwarding = false;
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      scrollRaf = 0;
+      return;
+    }
+
+    if (event.data.type !== "INLINE_EDIT_CAPTURE_REQUEST") return;
+
+    handleCaptureRequest(event);
+  });
+})();
+
+</script>
+</body></html>
